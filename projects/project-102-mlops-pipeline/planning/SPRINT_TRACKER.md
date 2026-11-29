@@ -1,0 +1,235 @@
+# Project 102 Sprint Tracker
+
+**Target Project:** `project-102-mlops-pipeline`  
+**Sprint Length:** 1 learning day per sprint  
+**Learning Goal:** Understand each MLOps stage while implementing it  
+**Final Scope:** Working local pipeline plus a declarative Kubernetes deployment  
+**Execution Policy:** Local deployment and tests use Docker Compose; Kubernetes deployment and tests use Make targets. Every execution step requires prior user review and explicit approval.  
+**Parent Task Board:** [TRACKER.md](TRACKER.md)  
+**Status Legend:** `PLANNED` | `IN PROGRESS` | `BLOCKED` | `COMPLETE`
+
+---
+
+## Sprint Overview
+
+| Sprint | Theme | Primary Outcome | Status |
+| :--- | :--- | :--- | :--- |
+| **Sprint 1** | Environment & infrastructure | Postgres, Redis, MinIO, and its bucket initializer are verified healthy | `PLANNED` |
+| **Sprint 2** | Airflow initialization & data pipeline | Airflow starts and real data flows through ingestion, validation, and preprocessing | `PLANNED` |
+| **Sprint 3** | Training & experiment tracking | Scikit-learn model trains, evaluates, and logs to MLflow | `PLANNED` |
+| **Sprint 4** | Local serving & observability | FastAPI serves predictions and Prometheus/Grafana observe it | `PLANNED` |
+| **Sprint 5** | End-to-end & Kubernetes | Automated lifecycle passes locally and deploys declaratively to Kubernetes | `PLANNED` |
+
+---
+
+## Sprint 1 — Environment & Infrastructure
+
+**Mapped tasks:** TRK-01, TRK-02, TRK-03, TRK-04  
+**Goal:** Understand Docker Compose, service dependencies, persisted data, secrets, and health checks.
+
+### Plan
+
+- [x] **S1-01: Prepare a secure local environment**
+  - Create the ignored `.env` from `.env.example`.
+  - Generate valid Airflow Fernet and webserver secret keys.
+  - Validate Docker Compose configuration.
+  - Review and approve every execution command before it runs; no secrets enter Git.
+  - Covers the pending portion of **TRK-01**. Directory and dependency preparation from TRK-02/03/04 is already complete.
+  - **Evidence:** `.env` created locally with generated secrets, placeholders verified removed, `.env` confirmed Git-ignored, and `docker compose config --quiet` passed on 29 November 2026.
+- [ ] **S1-02: Bring the Tier 1 data platform online**
+  - Present the exact Docker Compose startup command and its expected ports, containers, and volumes for approval.
+  - Start only PostgreSQL, Redis, MinIO, and the MinIO bucket initializer.
+  - Keep Airflow, MLflow, monitoring, and Kubernetes out of this sprint.
+- [ ] **S1-03: Prove the platform is healthy and preserve evidence**
+  - Review the health-check commands, then verify PostgreSQL databases/users, Redis connectivity, MinIO health, and the `mlflow-artifacts` bucket.
+  - Confirm expected ports, named volumes, and host resource impact.
+  - Record evidence in this tracker and stop only the reviewed Tier 1 services through Docker Compose.
+  - Preserve named volumes and never delete unrelated resources.
+
+### Acceptance Criteria
+
+- [ ] `.env` is local, ignored, and contains no placeholders.
+- [ ] `docker compose config` succeeds.
+- [ ] Postgres, Redis, and MinIO report healthy.
+- [ ] `mlflow-artifacts` exists in MinIO.
+- [ ] Each execution command was explicitly approved before it ran.
+- [ ] Local deployment/testing used Docker Compose; no Kubernetes cluster was contacted during Sprint 1.
+
+### Learning Checkpoint
+
+Explain in your own words:
+
+1. Why PostgreSQL stores metadata while MinIO stores artifacts.
+2. Why a health check is different from a container being “running.”
+3. Why `.env` must not be committed.
+4. Which services form Tier 1 and why they should start before Airflow.
+
+---
+
+## Sprint 2 — Data Pipeline
+
+**Mapped tasks:** TRK-05, TRK-06, TRK-09, TRK-14  
+**Goal:** Build and understand the path from raw data to validated train/validation/test datasets.
+
+### Plan
+
+- [ ] **S2-00:** Initialize Airflow, then verify the webserver and scheduler.
+- [ ] **S2-01 / TRK-05:** Implement a simple CSV ingestion path in `src/data/ingestion.py`.
+- [ ] **S2-02 / TRK-05:** Implement schema, missing-value, and range checks in `src/data/validation.py`.
+- [ ] **S2-03 / TRK-06:** Implement imputation, categorical encoding, scaling, and train/validation/test splitting.
+- [ ] **S2-04 / TRK-06:** Persist processed datasets and reusable preprocessing artifacts.
+- [ ] **S2-05 / TRK-09:** Replace dummy functions in the data DAG with calls into `src/data/`.
+- [ ] **S2-06 / TRK-14:** Replace skipped data tests with focused ingestion, validation, and preprocessing cases.
+- [ ] **S2-07:** Run the data DAG once and inspect task logs and XCom values.
+
+### Acceptance Criteria
+
+- [ ] Airflow database initialization completes successfully.
+- [ ] Airflow webserver and scheduler start without a dependency-resolution error.
+- [ ] The source CSV is saved under `data/raw/`.
+- [ ] Invalid data fails the validation task with an actionable error.
+- [ ] Processed train/validation/test files are created reproducibly.
+- [ ] The data DAG completes using the implemented modules.
+- [ ] Data tests pass.
+
+### Learning Checkpoint
+
+Be able to identify:
+
+1. Where leakage can occur between training and test data.
+2. Why preprocessing must be fitted only on training data.
+3. Why XCom is appropriate for small metadata but not full datasets.
+4. Where raw versus processed files belong.
+5. Why one Airflow image can support the webserver, scheduler, and init process.
+
+---
+
+## Sprint 3 — Training & Experiment Tracking
+
+**Mapped tasks:** TRK-07, TRK-08, TRK-10, TRK-15  
+**Goal:** Train a real scikit-learn model and understand how MLflow records and selects model versions.
+
+### Plan
+
+- [ ] **S3-01 / TRK-07:** Implement a deterministic scikit-learn trainer.
+- [ ] **S3-02 / TRK-07:** Log parameters, metrics, model artifacts, and preprocessing artifacts to MLflow.
+- [ ] **S3-03 / TRK-08:** Evaluate validation and test data without simulated metrics.
+- [ ] **S3-04 / TRK-08:** Implement the promotion threshold and registry registration rules.
+- [ ] **S3-05 / TRK-10:** Wire the training DAG to the implemented training/evaluation modules.
+- [ ] **S3-06 / TRK-15:** Replace skipped training tests with deterministic unit tests.
+- [ ] **S3-07:** Run multiple experiment configurations and compare them in MLflow.
+
+### Acceptance Criteria
+
+- [ ] A model trains from Sprint 2's processed data.
+- [ ] MLflow contains real parameters, metrics, and artifacts.
+- [ ] Test metrics are calculated from the held-out dataset.
+- [ ] A qualifying model is registered and promoted according to the threshold.
+- [ ] Training and evaluation tests pass.
+
+### Learning Checkpoint
+
+Explain:
+
+1. The difference between an MLflow experiment, run, artifact, and registered model.
+2. Why promotion should depend on held-out evaluation rather than training accuracy.
+3. What information is in PostgreSQL versus MinIO.
+4. How reproducibility is supported by fixed data and configuration.
+
+---
+
+## Sprint 4 — Local Serving & Observability
+
+**Mapped tasks:** TRK-11, TRK-12, TRK-13, TRK-16, TRK-18  
+**Goal:** Serve the registered model through an independent FastAPI service and observe its health and usage.
+
+### Plan
+
+- [ ] **S4-01 / TRK-11:** Implement FastAPI `/health`, `/predict`, and `/metrics` endpoints.
+- [ ] **S4-02 / TRK-11:** Load the selected MLflow model and matching preprocessing artifact.
+- [ ] **S4-03 / TRK-12:** Create `Dockerfile.model-server` and add the service to Docker Compose.
+- [ ] **S4-04 / TRK-13:** Add the model server as a Prometheus static scrape target.
+- [ ] **S4-05 / TRK-16:** Add API tests for health, valid prediction, and invalid input.
+- [ ] **S4-06 / TRK-18:** Verify Prometheus receives request/latency metrics and Grafana displays them.
+
+### Acceptance Criteria
+
+- [ ] The model server uses serving-specific dependencies, not the Airflow image.
+- [ ] `/health` and `/predict` return documented responses.
+- [ ] Input schema errors return a clear `4xx` response.
+- [ ] Prometheus successfully scrapes `/metrics`.
+- [ ] Grafana displays model-server request and latency metrics.
+- [ ] Serving tests pass.
+
+### Learning Checkpoint
+
+Explain:
+
+1. Why Airflow's webserver cannot be used as the prediction API.
+2. Why training and inference must use the same preprocessing steps.
+3. The difference between service health and model readiness.
+4. Which metrics help detect infrastructure problems versus model-quality problems.
+
+---
+
+## Sprint 5 — End-to-End & Kubernetes
+
+**Mapped tasks:** TRK-17 plus Kubernetes deployment, verification, and rollback  
+**Goal:** Complete the local lifecycle, then deploy through checked-in Kubernetes configuration.
+
+### Plan
+
+- [ ] **S5-01 / TRK-17:** Run the complete local Compose stack in tiers and verify every required endpoint.
+- [ ] **S5-02:** Implement the deployment DAG against real registry, image, and health-check operations.
+- [ ] **S5-03:** Update Kubernetes Deployment, Service, probes, resources, image tag, and ConfigMap declaratively.
+- [ ] **S5-04:** Add `kustomization.yaml` if the final environment requires overlays.
+- [ ] **S5-05:** Implement Make targets for manifest validation, deployment, status, testing, and deletion.
+- [ ] **S5-06:** Present the exact Make targets and expected cluster side effects for review and approval.
+- [ ] **S5-07:** After explicit approval, use Make targets to deploy, verify rollout, and test health, prediction, and metrics.
+- [ ] **S5-08:** Test a declarative rollback through an approved Make target.
+- [ ] **S5-09:** Run the end-to-end review from data ingestion to a Kubernetes-hosted prediction.
+
+### Acceptance Criteria
+
+- [ ] The complete local pipeline succeeds without placeholders.
+- [ ] The data, training, and deployment DAGs are connected to real modules.
+- [ ] Kubernetes manifests are the source of truth and pass validation.
+- [ ] Deployment uses an immutable image tag.
+- [ ] Liveness/readiness probes and rollback are demonstrated.
+- [ ] A prediction is returned from the Kubernetes deployment.
+- [ ] No imperative cluster edits are used.
+- [ ] Kubernetes deployment and testing are executed through Make targets.
+
+### Learning Checkpoint
+
+Explain:
+
+1. The difference between deploying a model artifact and deploying a serving image.
+2. Why readiness and liveness probes serve different purposes.
+3. How MLflow promotion triggers deployment.
+4. How rollback restores the previous image and what it does not roll back automatically.
+
+---
+
+## Daily Review Format
+
+At the end of each sprint, record:
+
+1. What was built.
+2. Which tests and validations passed.
+3. What was learned.
+4. What blocked progress.
+5. The exact first task for the next sprint.
+
+---
+
+## Definition of Done
+
+A sprint is complete only when:
+
+- Its acceptance criteria are checked.
+- Relevant focused tests pass.
+- Configuration changes are committed and reviewed.
+- The tracker is updated with evidence.
+- Generated secrets remain outside Git.
+- Kubernetes changes remain declarative.

@@ -2,6 +2,7 @@
 
 **Target Project:** `C:\repos\ai-infra-engineer-learning\projects\project-102-mlops-pipeline`  
 **Associated Remediation Plan:** [REMEDIATION_PLAN.md](REMEDIATION_PLAN.md)  
+**Five-Sprint Learning Plan:** [SPRINT_TRACKER.md](SPRINT_TRACKER.md)  
 **Main Review Document:** [LOCAL_DEPLOYMENT_REVIEW_AND_PLAN.md](../LOCAL_DEPLOYMENT_REVIEW_AND_PLAN.md)  
 **Last Updated:** November 2026  
 
