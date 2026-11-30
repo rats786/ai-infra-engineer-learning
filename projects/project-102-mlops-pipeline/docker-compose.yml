@@ -38,7 +38,7 @@ services:
 
   # ==================== MinIO (S3-compatible storage for artifacts) ====================
   minio:
-    image: minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
@@ -48,25 +48,27 @@ services:
       - "9001:9001"
     volumes:
       - minio-data:/data
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
-      interval: 30s
-      timeout: 20s
-      retries: 3
     restart: always
     networks:
       - mlops-network
 
   minio-create-bucket:
-    image: minio/mc:latest
+    image: cgr.dev/chainguard/minio-client:latest-dev
     depends_on:
       minio:
-        condition: service_healthy
+        condition: service_started
     entrypoint:
       - /bin/sh
       - -c
       - |
-        /usr/bin/mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"
+        until /usr/bin/mc alias set local http://minio:9000 "$${MINIO_ROOT_USER}" "$${MINIO_ROOT_PASSWORD}"; do
+          echo "Waiting to configure the MinIO client alias..."
+          sleep 2
+        done
+        until /usr/bin/mc ready local; do
+          echo "Waiting for MinIO readiness..."
+          sleep 2
+        done
         /usr/bin/mc mb --ignore-existing "local/$${MINIO_BUCKET}"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}

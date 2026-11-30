@@ -36,10 +36,11 @@
   - Review and approve every execution command before it runs; no secrets enter Git.
   - Covers the pending portion of **TRK-01**. Directory and dependency preparation from TRK-02/03/04 is already complete.
   - **Evidence:** `.env` created locally with generated secrets, placeholders verified removed, `.env` confirmed Git-ignored, and `docker compose config --quiet` passed on 29 November 2026.
-- [ ] **S1-02: Bring the Tier 1 data platform online**
+- [x] **S1-02: Bring the Tier 1 data platform online**
   - Present the exact Docker Compose startup command and its expected ports, containers, and volumes for approval.
   - Start only PostgreSQL, Redis, MinIO, and the MinIO bucket initializer.
   - Keep Airflow, MLflow, monitoring, and Kubernetes out of this sprint.
+  - **Evidence:** PostgreSQL and Redis report healthy on ports 5432 and 6379. MinIO is running on ports 9000/9001 using maintained Chainguard images. `minio-create-bucket` exited 0 and reported `mlflow-artifacts` created on 30 November 2026.
 - [ ] **S1-03: Prove the platform is healthy and preserve evidence**
   - Review the health-check commands, then verify PostgreSQL databases/users, Redis connectivity, MinIO health, and the `mlflow-artifacts` bucket.
   - Confirm expected ports, named volumes, and host resource impact.
