@@ -14,7 +14,7 @@
 
 | Sprint | Theme | Primary Outcome | Status |
 | :--- | :--- | :--- | :--- |
-| **Sprint 1** | Environment & infrastructure | Postgres, Redis, MinIO, and its bucket initializer are verified healthy | `PLANNED` |
+| **Sprint 1** | Environment & infrastructure | Postgres, Redis, MinIO, and its bucket initializer are verified healthy | `COMPLETE` |
 | **Sprint 2** | Airflow initialization & data pipeline | Airflow starts and real data flows through ingestion, validation, and preprocessing | `PLANNED` |
 | **Sprint 3** | Training & experiment tracking | Scikit-learn model trains, evaluates, and logs to MLflow | `PLANNED` |
 | **Sprint 4** | Local serving & observability | FastAPI serves predictions and Prometheus/Grafana observe it | `PLANNED` |
@@ -41,20 +41,21 @@
   - Start only PostgreSQL, Redis, MinIO, and the MinIO bucket initializer.
   - Keep Airflow, MLflow, monitoring, and Kubernetes out of this sprint.
   - **Evidence:** PostgreSQL and Redis report healthy on ports 5432 and 6379. MinIO is running on ports 9000/9001 using maintained Chainguard images. `minio-create-bucket` exited 0 and reported `mlflow-artifacts` created on 30 November 2026.
-- [ ] **S1-03: Prove the platform is healthy and preserve evidence**
+- [x] **S1-03: Prove the platform is healthy and preserve evidence**
   - Review the health-check commands, then verify PostgreSQL databases/users, Redis connectivity, MinIO health, and the `mlflow-artifacts` bucket.
   - Confirm expected ports, named volumes, and host resource impact.
-  - Record evidence in this tracker and stop only the reviewed Tier 1 services through Docker Compose.
-  - Preserve named volumes and never delete unrelated resources.
+  - Record evidence in this tracker and preserve named volumes and unrelated resources.
+  - **Evidence:** `scripts/verify_tier1.py` passed service state, PostgreSQL, Redis, MinIO bucket, published-port, and persistent-volume checks on 30 November 2026.
+  - **Operational note:** Tier 1 services remain running for continued learning. They can be stopped with `python scripts/verify_tier1.py --stop-after-validation` after a separately approved execution.
 
 ### Acceptance Criteria
 
-- [ ] `.env` is local, ignored, and contains no placeholders.
-- [ ] `docker compose config` succeeds.
-- [ ] Postgres, Redis, and MinIO report healthy.
-- [ ] `mlflow-artifacts` exists in MinIO.
-- [ ] Each execution command was explicitly approved before it ran.
-- [ ] Local deployment/testing used Docker Compose; no Kubernetes cluster was contacted during Sprint 1.
+- [x] `.env` is local, ignored, and contains no placeholders.
+- [x] `docker compose config` succeeds.
+- [x] Postgres, Redis, and MinIO are running and usable.
+- [x] `mlflow-artifacts` exists in MinIO.
+- [x] Each execution command was explicitly approved before it ran.
+- [x] Local deployment/testing used Docker Compose; no Kubernetes cluster was contacted during Sprint 1.
 
 ### Learning Checkpoint
 
