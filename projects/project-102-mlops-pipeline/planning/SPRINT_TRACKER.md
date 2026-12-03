@@ -80,10 +80,11 @@ Explain in your own words:
   - Start and verify the Airflow webserver and scheduler through Docker Compose.
   - Confirm the project DAGs load without import errors and record the approval/evidence trail.
   - **Evidence:** Airflow metadata initialization completed and the `airflow` Admin user was created. The webserver and scheduler became healthy, HTTP `/health` returned 200, all three project DAGs were listed, and `airflow dags list-import-errors` returned no data on 3 December 2026.
-- [ ] **S2-02: Build the real data processing path**
+- [x] **S2-02: Build the real data processing path**
   - Implement CSV ingestion, schema/missing/range validation, preprocessing, and train/validation/test splitting.
   - Persist raw and processed datasets plus reusable preprocessing artifacts.
   - Replace dummy inline DAG logic with calls into `src/data/` (**TRK-05, TRK-06, TRK-09**).
+  - **Evidence:** Implemented CSV ingestion, schema/completeness/range validation, leakage-safe preprocessing, a committed sample CSV, and `src/data/` DAG wiring. Five focused tests passed inside the Airflow scheduler container, and `airflow dags list-import-errors` returned no errors on 3 December 2026.
 - [ ] **S2-03: Prove the data pipeline is reproducible**
   - Replace skipped data tests with focused ingestion, validation, and preprocessing coverage (**TRK-14**).
   - Run one approved end-to-end data DAG and inspect task logs, outputs, and small XCom metadata.

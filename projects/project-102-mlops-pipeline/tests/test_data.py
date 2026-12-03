@@ -1,141 +1,121 @@
-"""
-Unit Tests for Data Pipeline
-Tests for data ingestion, validation, and preprocessing modules
+"""Tests for the Project 102 data pipeline."""
 
-Learning Objectives:
-- Write unit tests for data pipelines
-- Mock external data sources
-- Test data quality checks
-- Verify preprocessing transformations
-
-Author: AI Infrastructure Learning
-"""
-
+import json
+import tempfile
 import unittest
+from pathlib import Path
+
 import pandas as pd
-import numpy as np
-from unittest.mock import Mock, patch, MagicMock
 
-# TODO: Import modules to test
-# from src.data.ingestion import CSVDataSource, DatabaseDataSource, DataIngestionPipeline
-# from src.data.validation import DataValidator
-# from src.data.preprocessing import DataPreprocessor
+from src.data.ingestion import CSVDataSource, DataIngestionPipeline
+from src.data.preprocessing import DataPreprocessor, split_and_preprocess
+from src.data.validation import DataValidationError, DataValidator
 
 
-class TestDataIngestion(unittest.TestCase):
-    """
-    TODO: Implement tests for data ingestion
-
-    Test Cases:
-    - Test CSV data source connection and fetching
-    - Test database data source with mocked connection
-    - Test API data source with mocked requests
-    - Test error handling for failed connections
-    - Test incremental data loading
-    - Test data ingestion pipeline orchestration
-    """
-
-    def setUp(self):
-        """Set up test fixtures"""
-        # TODO: Create test data
-        pass
-
-    def test_csv_data_source_fetch(self):
-        """TODO: Test CSV data fetching"""
-        # TODO: Implement test
-        """
-        # Create test CSV file
-        test_data = pd.DataFrame({'col1': [1, 2, 3], 'col2': ['a', 'b', 'c']})
-        test_file = 'test_data.csv'
-        test_data.to_csv(test_file, index=False)
-
-        # Test fetching
-        source = CSVDataSource({'file_path': test_file})
-        df = source.fetch_data()
-
-        self.assertEqual(len(df), 3)
-        self.assertListEqual(list(df.columns), ['col1', 'col2'])
-
-        # Cleanup
-        os.remove(test_file)
-        """
-        self.skipTest("TODO: Implement CSV data source test")
-
-    def test_database_source_with_mock(self):
-        """TODO: Test database source with mocked connection"""
-        # TODO: Mock database connection and test
-        self.skipTest("TODO: Implement database source test")
-
-    def test_ingestion_pipeline(self):
-        """TODO: Test complete ingestion pipeline"""
-        self.skipTest("TODO: Implement ingestion pipeline test")
-
-    def tearDown(self):
-        """Clean up after tests"""
-        pass
+def sample_frame() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "age": list(range(20, 40)),
+            "annual_income": list(range(40000, 80000, 2000)),
+            "account_tenure_months": list(range(6, 46, 2)),
+            "region": ["north", "south"] * 10,
+            "target": [0, 1] * 10,
+        }
+    )
 
 
-class TestDataValidation(unittest.TestCase):
-    """
-    TODO: Implement tests for data validation
+class DataPipelineTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_directory = tempfile.TemporaryDirectory()
+        self.base_path = Path(self.temp_directory.name)
 
-    Test Cases:
-    - Test schema validation (correct and incorrect schemas)
-    - Test completeness validation
-    - Test range validation
-    - Test distribution validation
-    - Test custom business rules
-    - Test validation report generation
-    """
+    def tearDown(self) -> None:
+        self.temp_directory.cleanup()
 
-    def test_schema_validation_valid(self):
-        """TODO: Test schema validation with valid data"""
-        self.skipTest("TODO: Implement schema validation test")
+    def test_csv_ingestion_pipeline(self) -> None:
+        source_path = self.base_path / "source.csv"
+        sample_frame().to_csv(source_path, index=False)
+        output_path = self.base_path / "raw" / "ingested.csv"
 
-    def test_completeness_validation(self):
-        """TODO: Test completeness checks"""
-        self.skipTest("TODO: Implement completeness test")
+        pipeline = DataIngestionPipeline()
+        pipeline.add_source(CSVDataSource({"file_path": str(source_path)}))
+        metadata = pipeline.run(str(output_path))
 
-    def test_range_validation(self):
-        """TODO: Test range validation"""
-        self.skipTest("TODO: Implement range validation test")
+        self.assertTrue(output_path.is_file())
+        self.assertEqual(metadata["total_rows"], 20)
+        self.assertEqual(pd.read_csv(output_path).shape, (20, 5))
+
+    def test_csv_source_rejects_missing_file(self) -> None:
+        source = CSVDataSource(
+            {"file_path": str(self.base_path / "missing.csv")}
+        )
+        with self.assertRaises(FileNotFoundError):
+            source.connect()
+
+    def test_validation_rejects_invalid_data(self) -> None:
+        frame = sample_frame()
+        frame.loc[0, "age"] = 150
+        frame.loc[1, "region"] = None
+        report_path = self.base_path / "validation.json"
+        validator = DataValidator({"max_missing_percentage": 0})
+
+        with self.assertRaises(DataValidationError):
+            validator.run_validation(
+                frame,
+                {
+                    "required_columns": ["age", "region"],
+                    "ranges": {"age": (18, 100)},
+                },
+                report_path=report_path,
+            )
+
+        self.assertTrue(report_path.is_file())
+        self.assertFalse(
+            json.loads(report_path.read_text())["overall_passed"]
+        )
+
+    def test_preprocessing_is_reproducible_and_reusable(self) -> None:
+        source_path = self.base_path / "source.csv"
+        sample_frame().to_csv(source_path, index=False)
+        output_dir = self.base_path / "processed"
+        artifacts_dir = self.base_path / "artifacts"
+
+        result = split_and_preprocess(
+            source_path,
+            output_dir,
+            artifacts_dir,
+            target_column="target",
+        )
+
+        train = pd.read_csv(result["train_path"])
+        validation = pd.read_csv(result["validation_path"])
+        test = pd.read_csv(result["test_path"])
+        self.assertEqual(len(train) + len(validation) + len(test), 20)
+        self.assertTrue(train.columns.equals(validation.columns))
+        self.assertTrue(train.columns.equals(test.columns))
+        self.assertTrue(train["target"].notna().all())
+
+        loaded = DataPreprocessor.load_artifacts(artifacts_dir)
+        transformed = loaded.transform(
+            sample_frame().drop(columns=["target"]).iloc[:2]
+        )
+        self.assertEqual(transformed.shape[0], 2)
+        self.assertEqual(len(loaded.feature_names), transformed.shape[1])
+
+    def test_preprocessing_requires_target_column(self) -> None:
+        source_path = self.base_path / "source.csv"
+        sample_frame().drop(columns=["target"]).to_csv(
+            source_path, index=False
+        )
+
+        with self.assertRaisesRegex(ValueError, "Target column"):
+            split_and_preprocess(
+                source_path,
+                self.base_path / "processed",
+                self.base_path / "artifacts",
+                target_column="target",
+            )
 
 
-class TestDataPreprocessing(unittest.TestCase):
-    """
-    TODO: Implement tests for data preprocessing
-
-    Test Cases:
-    - Test missing value handling (different strategies)
-    - Test categorical encoding (onehot, label)
-    - Test numerical scaling (standard, minmax, robust)
-    - Test feature engineering
-    - Test preprocessing pipeline fit/transform
-    - Test pipeline save/load
-    """
-
-    def test_missing_value_imputation(self):
-        """TODO: Test missing value handling"""
-        # TODO: Test different imputation strategies
-        self.skipTest("TODO: Implement imputation test")
-
-    def test_categorical_encoding(self):
-        """TODO: Test categorical encoding"""
-        self.skipTest("TODO: Implement encoding test")
-
-    def test_feature_scaling(self):
-        """TODO: Test feature scaling"""
-        self.skipTest("TODO: Implement scaling test")
-
-    def test_preprocessing_pipeline(self):
-        """TODO: Test complete preprocessing pipeline"""
-        self.skipTest("TODO: Implement pipeline test")
-
-
-# TODO: Add integration tests
-# TODO: Add tests for data versioning (DVC)
-# TODO: Add tests for data drift detection
-# TODO: Add performance tests for large datasets
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

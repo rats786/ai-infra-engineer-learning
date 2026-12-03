@@ -49,6 +49,8 @@ venv.bak/
 # ============================================================
 data/raw/*
 !data/raw/.gitkeep
+!data/examples/
+!data/examples/*.csv
 data/processed/*
 !data/processed/.gitkeep
 data/interim/*
