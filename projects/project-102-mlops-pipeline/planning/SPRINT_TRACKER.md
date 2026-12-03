@@ -75,14 +75,19 @@ Explain in your own words:
 
 ### Plan
 
-- [ ] **S2-00:** Initialize Airflow, then verify the webserver and scheduler.
-- [ ] **S2-01 / TRK-05:** Implement a simple CSV ingestion path in `src/data/ingestion.py`.
-- [ ] **S2-02 / TRK-05:** Implement schema, missing-value, and range checks in `src/data/validation.py`.
-- [ ] **S2-03 / TRK-06:** Implement imputation, categorical encoding, scaling, and train/validation/test splitting.
-- [ ] **S2-04 / TRK-06:** Persist processed datasets and reusable preprocessing artifacts.
-- [ ] **S2-05 / TRK-09:** Replace dummy functions in the data DAG with calls into `src/data/`.
-- [ ] **S2-06 / TRK-14:** Replace skipped data tests with focused ingestion, validation, and preprocessing cases.
-- [ ] **S2-07:** Run the data DAG once and inspect task logs and XCom values.
+- [x] **S2-01: Bring Airflow online**
+  - Initialize the Airflow metadata database and admin user after user approval.
+  - Start and verify the Airflow webserver and scheduler through Docker Compose.
+  - Confirm the project DAGs load without import errors and record the approval/evidence trail.
+  - **Evidence:** Airflow metadata initialization completed and the `airflow` Admin user was created. The webserver and scheduler became healthy, HTTP `/health` returned 200, all three project DAGs were listed, and `airflow dags list-import-errors` returned no data on 3 December 2026.
+- [ ] **S2-02: Build the real data processing path**
+  - Implement CSV ingestion, schema/missing/range validation, preprocessing, and train/validation/test splitting.
+  - Persist raw and processed datasets plus reusable preprocessing artifacts.
+  - Replace dummy inline DAG logic with calls into `src/data/` (**TRK-05, TRK-06, TRK-09**).
+- [ ] **S2-03: Prove the data pipeline is reproducible**
+  - Replace skipped data tests with focused ingestion, validation, and preprocessing coverage (**TRK-14**).
+  - Run one approved end-to-end data DAG and inspect task logs, outputs, and small XCom metadata.
+  - Confirm invalid input fails clearly and valid input produces deterministic train/validation/test artifacts.
 
 ### Acceptance Criteria
 
