@@ -80,6 +80,7 @@ Explain in your own words:
   - Start and verify the Airflow webserver and scheduler through Docker Compose.
   - Confirm the project DAGs load without import errors and record the approval/evidence trail.
   - **Evidence:** Airflow metadata initialization completed and the `airflow` Admin user was created. The webserver and scheduler became healthy, HTTP `/health` returned 200, all three project DAGs were listed, and `airflow dags list-import-errors` returned no data on 3 December 2026.
+  - **Re-validation (21 December 2026, GitHub Codespace):** Repeated from a clean `.env` with user-approved commands. Airflow init created the Admin user, `/health` returned 200 with a healthy metadatabase and scheduler, all three DAGs were listed, and there were no import errors. Codespace-only fixes: installed `docker-compose-v2` and ran `chown -R 50000:0 logs data models`, because root-owned bind mounts blocked the Airflow user. The stack and its volumes were then removed.
 - [x] **S2-02: Build the real data processing path**
   - Implement CSV ingestion, schema/missing/range validation, preprocessing, and train/validation/test splitting.
   - Persist raw and processed datasets plus reusable preprocessing artifacts.

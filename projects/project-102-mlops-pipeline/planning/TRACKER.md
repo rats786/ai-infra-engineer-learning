@@ -93,3 +93,4 @@
 | 30 Nov 2026 | Sprint 1 | Generated `.env` and verified the Tier 1 platform; TRK-01 complete | Copilot |
 | 3 Dec 2026 | Sprint 2 | Brought Airflow online; implemented `src/data/` and wired the data DAG (TRK-05, TRK-06, TRK-09 complete); five focused data tests pass, with TRK-14 pending the end-to-end DAG run | Copilot |
 | 21 Dec 2026 | Review | Reconciled the task board with SPRINT_TRACKER.md | Copilot |
+| 21 Dec 2026 | Sprint 2 | Re-validated S2-01 in a GitHub Codespace (Airflow healthy, 3 DAGs, no import errors); stack and volumes removed | Copilot |
