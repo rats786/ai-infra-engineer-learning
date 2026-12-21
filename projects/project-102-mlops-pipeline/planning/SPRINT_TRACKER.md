@@ -15,7 +15,7 @@
 | Sprint | Theme | Primary Outcome | Status |
 | :--- | :--- | :--- | :--- |
 | **Sprint 1** | Environment & infrastructure | Postgres, Redis, MinIO, and its bucket initializer are verified healthy | `COMPLETE` |
-| **Sprint 2** | Airflow initialization & data pipeline | Airflow starts and real data flows through ingestion, validation, and preprocessing | `PLANNED` |
+| **Sprint 2** | Airflow initialization & data pipeline | Airflow starts and real data flows through ingestion, validation, and preprocessing | `IN PROGRESS` |
 | **Sprint 3** | Training & experiment tracking | Scikit-learn model trains, evaluates, and logs to MLflow | `PLANNED` |
 | **Sprint 4** | Local serving & observability | FastAPI serves predictions and Prometheus/Grafana observe it | `PLANNED` |
 | **Sprint 5** | End-to-end & Kubernetes | Automated lifecycle passes locally and deploys declaratively to Kubernetes | `PLANNED` |
@@ -92,8 +92,8 @@ Explain in your own words:
 
 ### Acceptance Criteria
 
-- [ ] Airflow database initialization completes successfully.
-- [ ] Airflow webserver and scheduler start without a dependency-resolution error.
+- [x] Airflow database initialization completes successfully.
+- [x] Airflow webserver and scheduler start without a dependency-resolution error.
 - [ ] The source CSV is saved under `data/raw/`.
 - [ ] Invalid data fails the validation task with an actionable error.
 - [ ] Processed train/validation/test files are created reproducibly.

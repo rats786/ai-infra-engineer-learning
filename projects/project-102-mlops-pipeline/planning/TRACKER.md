@@ -4,7 +4,7 @@
 **Associated Remediation Plan:** [REMEDIATION_PLAN.md](REMEDIATION_PLAN.md)  
 **Five-Sprint Learning Plan:** [SPRINT_TRACKER.md](SPRINT_TRACKER.md)  
 **Main Review Document:** [LOCAL_DEPLOYMENT_REVIEW_AND_PLAN.md](../LOCAL_DEPLOYMENT_REVIEW_AND_PLAN.md)  
-**Last Updated:** November 2026  
+**Last Updated:** December 2026  
 
 ---
 
@@ -13,11 +13,11 @@
 | Metric | Value |
 | :--- | :--- |
 | **Total Tasks** | 18 |
-| **Completed** | 3 |
-| **In Progress** | 0 |
-| **Pending** | 15 |
-| **Current Project Phase** | Phase 1: Environment & Config Preparation |
-| **Overall Completion** | 17% |
+| **Completed** | 7 |
+| **In Progress** | 1 |
+| **Pending** | 10 |
+| **Current Project Phase** | Phase 2: Functional Pipeline Logic (Sprint 2 in progress) |
+| **Overall Completion** | 39% |
 
 ---
 
@@ -25,20 +25,20 @@
 
 | Task ID | Workstream | Item / Description | Priority | Severity | Status | Dependencies | Owner / Target |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **TRK-01** | Infrastructure | Generate `.env` with valid Fernet & Webserver secret keys | P0 | Blocker | `PENDING - USER ACTION` | None | Local Env |
+| **TRK-01** | Infrastructure | Generate `.env` with valid Fernet & Webserver secret keys | P0 | Blocker | `COMPLETE` | None | Local Env |
 | **TRK-02** | Infrastructure | Create pre-requisite host directories (`data/`, `models/`, `logs/`, `plugins/`) | P0 | High | `CODE COMPLETE` | None | Filesystem |
 | **TRK-03** | Infrastructure | Add `minio-create-bucket` init container in `docker-compose.yml` | P0 | Blocker | `CODE COMPLETE` | TRK-01 | Docker Compose |
 | **TRK-04** | Infrastructure | Optimize `requirements.txt` to avoid heavy Torch build in Airflow | P1 | High | `CODE COMPLETE` | None | Airflow Image |
-| **TRK-05** | Core ML | Implement data ingestion & validation in `src/data/` | P1 | High | `PENDING` | TRK-02 | Pipeline |
-| **TRK-06** | Core ML | Implement preprocessing pipeline in `src/data/preprocessing.py` | P1 | High | `PENDING` | TRK-05 | Pipeline |
+| **TRK-05** | Core ML | Implement data ingestion & validation in `src/data/` | P1 | High | `COMPLETE` | TRK-02 | Pipeline |
+| **TRK-06** | Core ML | Implement preprocessing pipeline in `src/data/preprocessing.py` | P1 | High | `COMPLETE` | TRK-05 | Pipeline |
 | **TRK-07** | Core ML | Implement scikit-learn model trainer with MLflow logging | P1 | High | `PENDING` | TRK-06 | Pipeline |
 | **TRK-08** | Core ML | Implement model evaluation & metrics export in `src/training/` | P1 | Medium | `PENDING` | TRK-07 | Pipeline |
-| **TRK-09** | Orchestration | Wire `dags/data_pipeline.py` to functional `src/data/` modules | P1 | High | `PENDING` | TRK-05, TRK-06 | Airflow |
+| **TRK-09** | Orchestration | Wire `dags/data_pipeline.py` to functional `src/data/` modules | P1 | High | `COMPLETE` | TRK-05, TRK-06 | Airflow |
 | **TRK-10** | Orchestration | Wire `dags/training_pipeline.py` to functional `src/training/` | P1 | High | `PENDING` | TRK-07, TRK-08 | Airflow |
 | **TRK-11** | Serving | Build FastAPI model serving app (`src/deployment/server.py`) | P0 | Blocker | `PENDING` | TRK-07 | Model Server |
 | **TRK-12** | Serving | Create `Dockerfile.model-server` and add service to compose | P0 | Blocker | `PENDING` | TRK-11 | Docker Compose |
 | **TRK-13** | Monitoring | Add `model-server:8000` static scrape target in `prometheus.yml` | P2 | Medium | `PENDING` | TRK-12 | Prometheus |
-| **TRK-14** | Testing | Implement active test cases in `tests/test_data.py` | P2 | Medium | `PENDING` | TRK-05, TRK-06 | Pytest |
+| **TRK-14** | Testing | Implement active test cases in `tests/test_data.py` | P2 | Medium | `IN PROGRESS` | TRK-05, TRK-06 | Pytest |
 | **TRK-15** | Testing | Implement active test cases in `tests/test_training.py` | P2 | Medium | `PENDING` | TRK-07, TRK-08 | Pytest |
 | **TRK-16** | Testing | Implement active test cases in `tests/test_deployment.py` | P2 | Medium | `PENDING` | TRK-11 | Pytest |
 | **TRK-17** | Verification | Run end-to-end Docker Compose launch and UI smoke tests | P0 | Blocker | `PENDING` | TRK-01 to TRK-13| Integration |
@@ -49,19 +49,19 @@
 ## 3. Milestone Progress Checklist
 
 ### Milestone 1: Environment & Config Readiness
-- [ ] **TRK-01**: Generate the local ignored `.env` file with Fernet and webserver secret keys.
+- [x] **TRK-01**: Generate the local ignored `.env` file with Fernet and webserver secret keys.
 - [x] **TRK-02**: Track required host volume directories (`data/raw`, `data/processed`, `models`, `logs`, `plugins`) with `.gitkeep` files.
 - [x] **TRK-03**: Configure the health-gated `minio-create-bucket` service and make MLflow wait for successful bucket creation.
 - [x] **TRK-04**: Keep Airflow dependencies lightweight and separate optional/development dependencies.
 
 ### Milestone 2: Functional Pipeline Logic
-- [ ] **TRK-05**: Implement dataset ingestion in `src/data/ingestion.py` and schema checks in `src/data/validation.py`.
-- [ ] **TRK-06**: Implement preprocessing transformations, imputation, scaling, and train/test splits in `src/data/preprocessing.py`.
+- [x] **TRK-05**: Implement dataset ingestion in `src/data/ingestion.py` and schema checks in `src/data/validation.py`.
+- [x] **TRK-06**: Implement preprocessing transformations, imputation, scaling, and train/test splits in `src/data/preprocessing.py`.
 - [ ] **TRK-07**: Implement scikit-learn model training with MLflow parameter, metric, and artifact logging in `src/training/train.py`.
 - [ ] **TRK-08**: Implement model evaluation metrics (`accuracy`, `f1_score`, confusion matrix) in `src/training/evaluate.py`.
 
 ### Milestone 3: Airflow DAG Integration
-- [ ] **TRK-09**: Refactor `dags/data_pipeline.py` to trigger `src.data` operations and save processed files.
+- [x] **TRK-09**: Refactor `dags/data_pipeline.py` to trigger `src.data` operations and save processed files.
 - [ ] **TRK-10**: Refactor `dags/training_pipeline.py` to trigger `src.training` and promote models in MLflow Model Registry.
 
 ### Milestone 4: Containerized Model Serving
@@ -90,3 +90,6 @@
 | Nov 2026 | Initialization | Initialized Master Task Board with 18 tasks across 7 milestones | Antigravity |
 | Nov 2026 | Documentation | Separated tracker and remediation into dedicated `planning/` folder | Antigravity |
 | 25 Nov 2026 | Phase 1 | Completed directory, MinIO bootstrap, and dependency configuration; local `.env` generation remains a user-run step | Copilot |
+| 30 Nov 2026 | Sprint 1 | Generated `.env` and verified the Tier 1 platform; TRK-01 complete | Copilot |
+| 3 Dec 2026 | Sprint 2 | Brought Airflow online; implemented `src/data/` and wired the data DAG (TRK-05, TRK-06, TRK-09 complete); five focused data tests pass, with TRK-14 pending the end-to-end DAG run | Copilot |
+| 21 Dec 2026 | Review | Reconciled the task board with SPRINT_TRACKER.md | Copilot |
