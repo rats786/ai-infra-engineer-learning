@@ -86,6 +86,7 @@ Explain in your own words:
   - Persist raw and processed datasets plus reusable preprocessing artifacts.
   - Replace dummy inline DAG logic with calls into `src/data/` (**TRK-05, TRK-06, TRK-09**).
   - **Evidence:** Implemented CSV ingestion, schema/completeness/range validation, leakage-safe preprocessing, a committed sample CSV, and `src/data/` DAG wiring. Five focused tests passed inside the Airflow scheduler container, and `airflow dags list-import-errors` returned no errors on 3 December 2026.
+  - **Re-validation (21 December 2026, GitHub Codespace):** `airflow dags list-import-errors` returned no data, and `tests/test_data.py` passed 5/5 in a one-off Airflow-image container. The Codespace proxy CA was mounted read-only and `PIP_CERT` set so pytest could be installed with TLS verification on. The run used `--no-deps`, and its network and volume were removed afterwards.
 - [ ] **S2-03: Prove the data pipeline is reproducible**
   - Replace skipped data tests with focused ingestion, validation, and preprocessing coverage (**TRK-14**).
   - Run one approved end-to-end data DAG and inspect task logs, outputs, and small XCom metadata.
