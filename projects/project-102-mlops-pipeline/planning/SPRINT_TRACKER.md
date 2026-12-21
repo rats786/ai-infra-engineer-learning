@@ -15,7 +15,7 @@
 | Sprint | Theme | Primary Outcome | Status |
 | :--- | :--- | :--- | :--- |
 | **Sprint 1** | Environment & infrastructure | Postgres, Redis, MinIO, and its bucket initializer are verified healthy | `COMPLETE` |
-| **Sprint 2** | Airflow initialization & data pipeline | Airflow starts and real data flows through ingestion, validation, and preprocessing | `IN PROGRESS` |
+| **Sprint 2** | Airflow initialization & data pipeline | Airflow starts and real data flows through ingestion, validation, and preprocessing | `COMPLETE` |
 | **Sprint 3** | Training & experiment tracking | Scikit-learn model trains, evaluates, and logs to MLflow | `PLANNED` |
 | **Sprint 4** | Local serving & observability | FastAPI serves predictions and Prometheus/Grafana observe it | `PLANNED` |
 | **Sprint 5** | End-to-end & Kubernetes | Automated lifecycle passes locally and deploys declaratively to Kubernetes | `PLANNED` |
@@ -87,20 +87,21 @@ Explain in your own words:
   - Replace dummy inline DAG logic with calls into `src/data/` (**TRK-05, TRK-06, TRK-09**).
   - **Evidence:** Implemented CSV ingestion, schema/completeness/range validation, leakage-safe preprocessing, a committed sample CSV, and `src/data/` DAG wiring. Five focused tests passed inside the Airflow scheduler container, and `airflow dags list-import-errors` returned no errors on 3 December 2026.
   - **Re-validation (21 December 2026, GitHub Codespace):** `airflow dags list-import-errors` returned no data, and `tests/test_data.py` passed 5/5 in a one-off Airflow-image container. The Codespace proxy CA was mounted read-only and `PIP_CERT` set so pytest could be installed with TLS verification on. The run used `--no-deps`, and its network and volume were removed afterwards.
-- [ ] **S2-03: Prove the data pipeline is reproducible**
+- [x] **S2-03: Prove the data pipeline is reproducible**
   - Replace skipped data tests with focused ingestion, validation, and preprocessing coverage (**TRK-14**).
   - Run one approved end-to-end data DAG and inspect task logs, outputs, and small XCom metadata.
   - Confirm invalid input fails clearly and valid input produces deterministic train/validation/test artifacts.
+  - **Evidence (21 December 2026, GitHub Codespace):** The first end-to-end `airflow dags test data_pipeline` run exposed a defect: the DAG read `metadata["file_path"]`, but ingestion returns `output_path`, so `validate_data_quality` raised a KeyError and retried. After fixing both references in `dags/data_pipeline.py`, all three tasks succeeded. Two runs produced byte-identical train/validation/test CSVs and preprocessing artifacts (the validation report differs only by timestamp). XCom held only small ingestion metadata. A bad CSV (age 250, negative income, target 2) failed `validate_data_quality` with a `DataValidationError` and a range report, and preprocessing did not run. The stack and volumes were removed.
 
 ### Acceptance Criteria
 
 - [x] Airflow database initialization completes successfully.
 - [x] Airflow webserver and scheduler start without a dependency-resolution error.
-- [ ] The source CSV is saved under `data/raw/`.
-- [ ] Invalid data fails the validation task with an actionable error.
-- [ ] Processed train/validation/test files are created reproducibly.
-- [ ] The data DAG completes using the implemented modules.
-- [ ] Data tests pass.
+- [x] The source CSV is saved under `data/raw/`.
+- [x] Invalid data fails the validation task with an actionable error.
+- [x] Processed train/validation/test files are created reproducibly.
+- [x] The data DAG completes using the implemented modules.
+- [x] Data tests pass.
 
 ### Learning Checkpoint
 

@@ -37,7 +37,7 @@ def ingest_raw_data(**context: object) -> dict[str, object]:
 
 def validate_data_quality(**context: object) -> dict[str, object]:
     metadata = context["ti"].xcom_pull(task_ids="ingest_raw_data")
-    frame = pd.read_csv(metadata["file_path"])
+    frame = pd.read_csv(metadata["output_path"])
     validator = DataValidator(
         {"max_missing_percentage": float(os.getenv("MAX_MISSING_PERCENTAGE", "5"))}
     )
@@ -76,7 +76,7 @@ def preprocess_data(**context: object) -> dict[str, object]:
     metadata = context["ti"].xcom_pull(task_ids="ingest_raw_data")
     processed_dir = os.getenv("PROCESSED_DATA_DIR", "/opt/airflow/data/processed")
     return split_and_preprocess(
-        input_path=metadata["file_path"],
+        input_path=metadata["output_path"],
         output_dir=os.path.join(processed_dir, context["ds"]),
         artifacts_dir=os.path.join(
             os.getenv("MODELS_DIR", "/opt/airflow/models"), "preprocessing"

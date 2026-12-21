@@ -13,11 +13,11 @@
 | Metric | Value |
 | :--- | :--- |
 | **Total Tasks** | 18 |
-| **Completed** | 7 |
-| **In Progress** | 1 |
+| **Completed** | 8 |
+| **In Progress** | 0 |
 | **Pending** | 10 |
-| **Current Project Phase** | Phase 2: Functional Pipeline Logic (Sprint 2 in progress) |
-| **Overall Completion** | 39% |
+| **Current Project Phase** | Phase 2: Functional Pipeline Logic (Sprint 2 complete; Sprint 3 next) |
+| **Overall Completion** | 44% |
 
 ---
 
@@ -38,7 +38,7 @@
 | **TRK-11** | Serving | Build FastAPI model serving app (`src/deployment/server.py`) | P0 | Blocker | `PENDING` | TRK-07 | Model Server |
 | **TRK-12** | Serving | Create `Dockerfile.model-server` and add service to compose | P0 | Blocker | `PENDING` | TRK-11 | Docker Compose |
 | **TRK-13** | Monitoring | Add `model-server:8000` static scrape target in `prometheus.yml` | P2 | Medium | `PENDING` | TRK-12 | Prometheus |
-| **TRK-14** | Testing | Implement active test cases in `tests/test_data.py` | P2 | Medium | `IN PROGRESS` | TRK-05, TRK-06 | Pytest |
+| **TRK-14** | Testing | Implement active test cases in `tests/test_data.py` | P2 | Medium | `COMPLETE` | TRK-05, TRK-06 | Pytest |
 | **TRK-15** | Testing | Implement active test cases in `tests/test_training.py` | P2 | Medium | `PENDING` | TRK-07, TRK-08 | Pytest |
 | **TRK-16** | Testing | Implement active test cases in `tests/test_deployment.py` | P2 | Medium | `PENDING` | TRK-11 | Pytest |
 | **TRK-17** | Verification | Run end-to-end Docker Compose launch and UI smoke tests | P0 | Blocker | `PENDING` | TRK-01 to TRK-13| Integration |
@@ -72,7 +72,7 @@
 - [ ] **TRK-13**: Add static scrape target for `model-server:8000` in `monitoring/prometheus/prometheus.yml`.
 
 ### Milestone 6: Automated Test Suite
-- [ ] **TRK-14**: Implement data pipeline unit tests in `tests/test_data.py`.
+- [x] **TRK-14**: Implement data pipeline unit tests in `tests/test_data.py`.
 - [ ] **TRK-15**: Implement model training unit tests in `tests/test_training.py`.
 - [ ] **TRK-16**: Implement model serving API unit tests in `tests/test_deployment.py`.
 - [ ] Run `pytest tests/ -v` and confirm 100% pass rate.
@@ -95,3 +95,4 @@
 | 21 Dec 2026 | Review | Reconciled the task board with SPRINT_TRACKER.md | Copilot |
 | 21 Dec 2026 | Sprint 2 | Re-validated S2-01 in a GitHub Codespace (Airflow healthy, 3 DAGs, no import errors); stack and volumes removed | Copilot |
 | 21 Dec 2026 | Sprint 2 | Re-validated S2-02 in a GitHub Codespace: `tests/test_data.py` passed 5/5 and the DAGs import cleanly | Copilot |
+| 21 Dec 2026 | Sprint 2 | Completed S2-03: fixed the DAG `file_path`/`output_path` XCom key mismatch, then verified the end-to-end data DAG, reproducible outputs and clear invalid-input failure (TRK-14 complete) | Copilot |
