@@ -80,7 +80,9 @@ services:
 
   # ==================== MLflow Tracking Server ====================
   mlflow:
-    image: ghcr.io/mlflow/mlflow:v2.10.0
+    build:
+      context: .
+      dockerfile: Dockerfile.mlflow
     depends_on:
       postgres:
         condition: service_healthy
@@ -96,11 +98,13 @@ services:
     command: >
       mlflow server
       --backend-store-uri postgresql://${MLFLOW_POSTGRES_USER:-mlflow}:${MLFLOW_POSTGRES_PASSWORD:-mlflow}@postgres:5432/${MLFLOW_POSTGRES_DB:-mlflow}
-      --default-artifact-root s3://mlflow-artifacts/
+      --serve-artifacts
+      --artifacts-destination s3://${MINIO_BUCKET:-mlflow-artifacts}
+      --default-artifact-root mlflow-artifacts:/
       --host 0.0.0.0
       --port 5000
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
       interval: 30s
       timeout: 10s
       retries: 3
