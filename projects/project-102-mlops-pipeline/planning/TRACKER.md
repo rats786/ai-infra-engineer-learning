@@ -13,11 +13,11 @@
 | Metric | Value |
 | :--- | :--- |
 | **Total Tasks** | 18 |
-| **Completed** | 8 |
+| **Completed** | 9 |
 | **In Progress** | 1 |
-| **Pending** | 9 |
-| **Current Project Phase** | Phase 2: Functional Pipeline Logic (Sprint 2 complete; Sprint 3 next) |
-| **Overall Completion** | 44% |
+| **Pending** | 8 |
+| **Current Project Phase** | Phase 2: Functional Pipeline Logic (Sprint 2 complete; Sprint 3 in progress) |
+| **Overall Completion** | 50% |
 
 ---
 
@@ -31,7 +31,7 @@
 | **TRK-04** | Infrastructure | Optimize `requirements.txt` to avoid heavy Torch build in Airflow | P1 | High | `CODE COMPLETE` | None | Airflow Image |
 | **TRK-05** | Core ML | Implement data ingestion & validation in `src/data/` | P1 | High | `COMPLETE` | TRK-02 | Pipeline |
 | **TRK-06** | Core ML | Implement preprocessing pipeline in `src/data/preprocessing.py` | P1 | High | `COMPLETE` | TRK-05 | Pipeline |
-| **TRK-07** | Core ML | Implement scikit-learn model trainer with MLflow logging | P1 | High | `IN PROGRESS` | TRK-06 | Pipeline |
+| **TRK-07** | Core ML | Implement scikit-learn model trainer with MLflow logging | P1 | High | `COMPLETE` | TRK-06 | Pipeline |
 | **TRK-08** | Core ML | Implement model evaluation & metrics export in `src/training/` | P1 | Medium | `PENDING` | TRK-07 | Pipeline |
 | **TRK-09** | Orchestration | Wire `dags/data_pipeline.py` to functional `src/data/` modules | P1 | High | `COMPLETE` | TRK-05, TRK-06 | Airflow |
 | **TRK-10** | Orchestration | Wire `dags/training_pipeline.py` to functional `src/training/` | P1 | High | `PENDING` | TRK-07, TRK-08 | Airflow |
@@ -39,7 +39,7 @@
 | **TRK-12** | Serving | Create `Dockerfile.model-server` and add service to compose | P0 | Blocker | `PENDING` | TRK-11 | Docker Compose |
 | **TRK-13** | Monitoring | Add `model-server:8000` static scrape target in `prometheus.yml` | P2 | Medium | `PENDING` | TRK-12 | Prometheus |
 | **TRK-14** | Testing | Implement active test cases in `tests/test_data.py` | P2 | Medium | `COMPLETE` | TRK-05, TRK-06 | Pytest |
-| **TRK-15** | Testing | Implement active test cases in `tests/test_training.py` | P2 | Medium | `PENDING` | TRK-07, TRK-08 | Pytest |
+| **TRK-15** | Testing | Implement active test cases in `tests/test_training.py` | P2 | Medium | `IN PROGRESS` | TRK-07, TRK-08 | Pytest |
 | **TRK-16** | Testing | Implement active test cases in `tests/test_deployment.py` | P2 | Medium | `PENDING` | TRK-11 | Pytest |
 | **TRK-17** | Verification | Run end-to-end Docker Compose launch and UI smoke tests | P0 | Blocker | `PENDING` | TRK-01 to TRK-13| Integration |
 | **TRK-18** | Verification | Run inference curl requests and confirm Prometheus/Grafana graphs | P1 | High | `PENDING` | TRK-17 | Monitoring |
@@ -57,7 +57,7 @@
 ### Milestone 2: Functional Pipeline Logic
 - [x] **TRK-05**: Implement dataset ingestion in `src/data/ingestion.py` and schema checks in `src/data/validation.py`.
 - [x] **TRK-06**: Implement preprocessing transformations, imputation, scaling, and train/test splits in `src/data/preprocessing.py`.
-- [ ] **TRK-07**: Implement scikit-learn model training with MLflow parameter, metric, and artifact logging in `src/training/train.py`.
+- [x] **TRK-07**: Implement scikit-learn model training with MLflow parameter, metric, and artifact logging in `src/training/train.py`.
 - [ ] **TRK-08**: Implement model evaluation metrics (`accuracy`, `f1_score`, confusion matrix) in `src/training/evaluate.py`.
 
 ### Milestone 3: Airflow DAG Integration
@@ -99,3 +99,4 @@
 | 21 Dec 2026 | Sprint 3 | S3-01: replaced the training scaffold with a deterministic `ModelTrainer`; 7 unit tests pass (TRK-07 in progress) | Copilot |
 | 22 Dec 2026 | Sprint 3 | S3-02 code and hermetic tests added; live MLflow server verification pending (client 3.1.4 vs server v2.10.0 mismatch noted) | Copilot |
 | 22 Dec 2026 | Sprint 3 | S3-02 verified live: aligned MLflow server and client at 3.1.4, added server image with Postgres and S3 drivers and artifact proxying; run logged to Postgres and MinIO | Copilot |
+| 22 Dec 2026 | Sprint 3 | Marked TRK-07 complete (trainer and MLflow logging verified live) and TRK-15 in progress (trainer and tracking tests pass; evaluator tests pending with TRK-08) | Copilot |
