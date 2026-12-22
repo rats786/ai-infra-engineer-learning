@@ -127,12 +127,18 @@ This project is currently a stub. Your task is to implement the complete MLOps p
 ### 2. Training Pipeline (Airflow DAG)
 
 ```python
-# TODO: Implement training_pipeline.py
-# - Load versioned data
-# - Train model with MLflow tracking
-# - Register best model
-# - Trigger deployment if model improves
+# Implemented in dags/training_pipeline.py (Sprint 3):
+# load_data -> train_and_evaluate (MLflow logging) -> decide_promotion
+#   -> register_model | skip_registration
+# - Reads the newest Sprint 2 train/validation/test splits
+# - Evaluates on held-out data (src/training/evaluate.py)
+# - Registers in the MLflow Model Registry only if test accuracy >= MODEL_PROMOTION_THRESHOLD
+#   (src/training/register.py); the model gets the `production` alias if it
+#   is at least as good as the current one, otherwise `staging`
+# TODO (Sprint 5): trigger deployment after promotion
 ```
+
+Compare model configurations with `scripts/run_experiments.py` (run inside the scheduler container).
 
 ### 3. Model Registry Workflow
 

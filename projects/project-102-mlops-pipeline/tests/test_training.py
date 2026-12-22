@@ -142,3 +142,110 @@ class MlflowTrackingTestCase(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EvaluationTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_directory = tempfile.TemporaryDirectory()
+        base = Path(self.temp_directory.name)
+        self.paths = {}
+        for name, rows in (("train", 80), ("validation", 40), ("test", 40)):
+            self.paths[name] = base / f"{name}.csv"
+            sample_split(rows).to_csv(self.paths[name], index=False)
+        self.trainer = ModelTrainer({"model_type": "logistic_regression"})
+        self.trainer.train_from_path(self.paths["train"])
+
+    def tearDown(self) -> None:
+        self.temp_directory.cleanup()
+
+    def test_metrics_are_computed_from_real_predictions(self) -> None:
+        from src.training.evaluate import compute_metrics
+
+        metrics = compute_metrics([0, 1, 1, 0], [0, 1, 0, 0], "test_")
+        self.assertAlmostEqual(metrics["test_accuracy"], 0.75)
+        with self.assertRaises(ValueError):
+            compute_metrics([], [])
+
+    def test_evaluate_model_reports_both_splits(self) -> None:
+        from src.training.evaluate import evaluate_model
+
+        result = evaluate_model(
+            self.trainer, self.paths["validation"], self.paths["test"]
+        )
+        self.assertIn("val_accuracy", result["metrics"])
+        self.assertIn("test_f1", result["metrics"])
+        self.assertEqual(sum(map(sum, result["confusion_matrix"]["test"])), 40)
+
+    def test_evaluation_requires_trained_model(self) -> None:
+        from src.training.evaluate import evaluate_model
+
+        with self.assertRaises(RuntimeError):
+            evaluate_model(
+                ModelTrainer(), self.paths["validation"], self.paths["test"]
+            )
+
+
+class RegistryTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_directory = tempfile.TemporaryDirectory()
+        base = Path(self.temp_directory.name)
+        self.uri = f"sqlite:///{base / 'mlflow.db'}"
+        sample_split().to_csv(base / "train.csv", index=False)
+        trainer = ModelTrainer({"model_type": "logistic_regression"})
+        trainer.train_from_path(base / "train.csv")
+        self.run_ids = [
+            log_training_run(
+                trainer,
+                {"test_accuracy": 0.9},
+                tracking_uri=self.uri,
+                experiment_name="registry-test",
+            )["run_id"]
+            for _ in range(3)
+        ]
+
+    def tearDown(self) -> None:
+        self.temp_directory.cleanup()
+
+    def test_below_threshold_is_not_registered(self) -> None:
+        from src.training.register import register_and_promote
+
+        result = register_and_promote(
+            self.run_ids[0], 0.5, tracking_uri=self.uri, model_name="m", threshold=0.8
+        )
+        self.assertFalse(result["registered"])
+        self.assertEqual(len(mlflow.MlflowClient(self.uri).search_model_versions("name='m'")), 0)
+
+    def test_promotion_only_replaces_production_with_equal_or_better(self) -> None:
+        from src.training.register import register_and_promote
+
+        kwargs = {"tracking_uri": self.uri, "model_name": "m", "threshold": 0.8}
+        first = register_and_promote(self.run_ids[0], 0.9, **kwargs)
+        worse = register_and_promote(self.run_ids[1], 0.85, **kwargs)
+        better = register_and_promote(self.run_ids[2], 0.95, **kwargs)
+        self.assertEqual(first["alias"], "production")
+        self.assertEqual(worse["alias"], "staging")
+        self.assertEqual(better["alias"], "production")
+        client = mlflow.MlflowClient(self.uri)
+        self.assertEqual(
+            str(client.get_model_version_by_alias("m", "production").version), "3"
+        )
+
+
+class TrainingDagHandoffTestCase(unittest.TestCase):
+    def test_find_latest_splits_picks_newest_complete_directory(self) -> None:
+        from dags.training_pipeline import find_latest_splits
+
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            for day, files in (
+                ("2026-01-01", ("train", "validation", "test")),
+                ("2026-01-02", ("train",)),
+            ):
+                (base / day).mkdir()
+                for name in files:
+                    (base / day / f"{name}.csv").write_text("a,target\n1,0\n")
+            self.assertTrue(
+                find_latest_splits(directory)["train_path"].endswith("2026-01-01/train.csv")
+            )
+            with self.assertRaises(FileNotFoundError):
+                find_latest_splits(str(base / "missing"))

@@ -16,7 +16,7 @@
 | :--- | :--- | :--- | :--- |
 | **Sprint 1** | Environment & infrastructure | Postgres, Redis, MinIO, and its bucket initializer are verified healthy | `COMPLETE` |
 | **Sprint 2** | Airflow initialization & data pipeline | Airflow starts and real data flows through ingestion, validation, and preprocessing | `COMPLETE` |
-| **Sprint 3** | Training & experiment tracking | Scikit-learn model trains, evaluates, and logs to MLflow | `IN PROGRESS` |
+| **Sprint 3** | Training & experiment tracking | Scikit-learn model trains, evaluates, and logs to MLflow | `COMPLETE` |
 | **Sprint 4** | Local serving & observability | FastAPI serves predictions and Prometheus/Grafana observe it | `PLANNED` |
 | **Sprint 5** | End-to-end & Kubernetes | Automated lifecycle passes locally and deploys declaratively to Kubernetes | `PLANNED` |
 
@@ -126,19 +126,24 @@ Be able to identify:
   - **Evidence (21 December 2026):** Replaced the `src/training/train.py` scaffold with a seeded `ModelTrainer` (logistic regression, random forest, gradient boosting) that trains from `train.csv` and saves and loads with joblib. The configured seed overrides any hyperparameter `random_state`. Seven `unittest` tests in `tests/test_training.py` passed in a one-off Airflow-image container, including determinism across all three model types. MLflow logging (S3-02) and evaluator tests (S3-03/S3-06) are still pending.
 - [x] **S3-02 / TRK-07:** Log parameters, metrics, model artifacts, and preprocessing artifacts to MLflow.
   - **Evidence (22 December 2026):** Added `src/training/tracking.py` (`log_training_run`), which logs parameters, metrics, tags, the model, and preprocessing artifacts, with hermetic tests (unit suite 9/9). Live check in a GitHub Codespace: the MLflow server now builds from `Dockerfile.mlflow` (`v3.1.4` plus `psycopg2-binary` and `boto3`) to match the pinned `mlflow==3.1.4` client, and proxies artifacts to MinIO with `--serve-artifacts`, so clients need no S3 credentials. `scripts/verify_mlflow.py` trained on the Sprint 2 splits and logged a run (validation accuracy 0.75). Params and metrics were read back from the server, and the run's artifacts were present in the `mlflow-artifacts` bucket. The stack and volumes were removed afterwards.
-- [ ] **S3-03 / TRK-08:** Evaluate validation and test data without simulated metrics.
-- [ ] **S3-04 / TRK-08:** Implement the promotion threshold and registry registration rules.
-- [ ] **S3-05 / TRK-10:** Wire the training DAG to the implemented training/evaluation modules.
-- [ ] **S3-06 / TRK-15:** Replace skipped training tests with deterministic unit tests.
-- [ ] **S3-07:** Run multiple experiment configurations and compare them in MLflow.
+- [x] **S3-03 / TRK-08:** Evaluate validation and test data without simulated metrics.
+  - **Evidence (22 December 2026):** Replaced the evaluator scaffold with `src/training/evaluate.py`: accuracy, weighted precision/recall/F1 and confusion matrices on the validation and held-out test splits, computed only from real predictions (no simulated metrics). 3 unit tests added.
+- [x] **S3-04 / TRK-08:** Implement the promotion threshold and registry registration rules.
+  - **Evidence (22 December 2026):** Added `src/training/register.py`. A run is registered only if test accuracy meets `MODEL_PROMOTION_THRESHOLD` (default 0.85); a qualifying model takes the `production` alias if none exists or it scores at least as well as the current one, otherwise `staging` (aliases, since MLflow 3 deprecates stages). 2 unit tests cover rejection and promotion order.
+- [x] **S3-05 / TRK-10:** Wire the training DAG to the implemented training/evaluation modules.
+  - **Evidence (22 December 2026):** Rewrote `dags/training_pipeline.py` as load_data -> train_and_evaluate -> decide_promotion -> register_model | skip_registration, reading the newest Sprint 2 splits. The old deployment trigger was removed and returns with Sprint 5. `airflow dags test training_pipeline` succeeded end to end on the stack: the run was registered as version 1 of `mlops-classifier` with the `production` alias.
+- [x] **S3-06 / TRK-15:** Replace skipped training tests with deterministic unit tests.
+  - **Evidence (22 December 2026):** `tests/test_training.py` now has 15 passing `unittest` tests (trainer, MLflow tracking, evaluation, registry promotion, DAG split discovery), run in a one-off Airflow-image container.
+- [x] **S3-07:** Run multiple experiment configurations and compare them in MLflow.
+  - **Evidence (22 December 2026):** `scripts/run_experiments.py` ran four configurations (two logistic regressions, a random forest, gradient boosting) and ranked them from MLflow by validation accuracy. Gradient boosting scored 1.0 on both validation and test and became version 2 with the `production` alias, replacing version 1. It loaded from `models:/mlops-classifier@production`. The dataset is tiny (about 20 rows, with 4 rows each for validation and test), so these scores show the mechanics, not real model quality.
 
 ### Acceptance Criteria
 
-- [ ] A model trains from Sprint 2's processed data.
-- [ ] MLflow contains real parameters, metrics, and artifacts.
-- [ ] Test metrics are calculated from the held-out dataset.
-- [ ] A qualifying model is registered and promoted according to the threshold.
-- [ ] Training and evaluation tests pass.
+- [x] A model trains from Sprint 2's processed data.
+- [x] MLflow contains real parameters, metrics, and artifacts.
+- [x] Test metrics are calculated from the held-out dataset.
+- [x] A qualifying model is registered and promoted according to the threshold.
+- [x] Training and evaluation tests pass.
 
 ### Learning Checkpoint
 
