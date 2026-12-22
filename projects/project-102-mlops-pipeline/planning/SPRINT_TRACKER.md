@@ -16,7 +16,7 @@
 | :--- | :--- | :--- | :--- |
 | **Sprint 1** | Environment & infrastructure | Postgres, Redis, MinIO, and its bucket initializer are verified healthy | `COMPLETE` |
 | **Sprint 2** | Airflow initialization & data pipeline | Airflow starts and real data flows through ingestion, validation, and preprocessing | `COMPLETE` |
-| **Sprint 3** | Training & experiment tracking | Scikit-learn model trains, evaluates, and logs to MLflow | `PLANNED` |
+| **Sprint 3** | Training & experiment tracking | Scikit-learn model trains, evaluates, and logs to MLflow | `IN PROGRESS` |
 | **Sprint 4** | Local serving & observability | FastAPI serves predictions and Prometheus/Grafana observe it | `PLANNED` |
 | **Sprint 5** | End-to-end & Kubernetes | Automated lifecycle passes locally and deploys declaratively to Kubernetes | `PLANNED` |
 
@@ -122,7 +122,8 @@ Be able to identify:
 
 ### Plan
 
-- [ ] **S3-01 / TRK-07:** Implement a deterministic scikit-learn trainer.
+- [x] **S3-01 / TRK-07:** Implement a deterministic scikit-learn trainer.
+  - **Evidence (21 December 2026):** Replaced the `src/training/train.py` scaffold with a seeded `ModelTrainer` (logistic regression, random forest, gradient boosting) that trains from `train.csv` and saves and loads with joblib. The configured seed overrides any hyperparameter `random_state`. Seven `unittest` tests in `tests/test_training.py` passed in a one-off Airflow-image container, including determinism across all three model types. MLflow logging (S3-02) and evaluator tests (S3-03/S3-06) are still pending.
 - [ ] **S3-02 / TRK-07:** Log parameters, metrics, model artifacts, and preprocessing artifacts to MLflow.
 - [ ] **S3-03 / TRK-08:** Evaluate validation and test data without simulated metrics.
 - [ ] **S3-04 / TRK-08:** Implement the promotion threshold and registry registration rules.

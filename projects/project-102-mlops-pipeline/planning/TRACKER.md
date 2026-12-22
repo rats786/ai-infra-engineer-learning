@@ -14,8 +14,8 @@
 | :--- | :--- |
 | **Total Tasks** | 18 |
 | **Completed** | 8 |
-| **In Progress** | 0 |
-| **Pending** | 10 |
+| **In Progress** | 1 |
+| **Pending** | 9 |
 | **Current Project Phase** | Phase 2: Functional Pipeline Logic (Sprint 2 complete; Sprint 3 next) |
 | **Overall Completion** | 44% |
 
@@ -31,7 +31,7 @@
 | **TRK-04** | Infrastructure | Optimize `requirements.txt` to avoid heavy Torch build in Airflow | P1 | High | `CODE COMPLETE` | None | Airflow Image |
 | **TRK-05** | Core ML | Implement data ingestion & validation in `src/data/` | P1 | High | `COMPLETE` | TRK-02 | Pipeline |
 | **TRK-06** | Core ML | Implement preprocessing pipeline in `src/data/preprocessing.py` | P1 | High | `COMPLETE` | TRK-05 | Pipeline |
-| **TRK-07** | Core ML | Implement scikit-learn model trainer with MLflow logging | P1 | High | `PENDING` | TRK-06 | Pipeline |
+| **TRK-07** | Core ML | Implement scikit-learn model trainer with MLflow logging | P1 | High | `IN PROGRESS` | TRK-06 | Pipeline |
 | **TRK-08** | Core ML | Implement model evaluation & metrics export in `src/training/` | P1 | Medium | `PENDING` | TRK-07 | Pipeline |
 | **TRK-09** | Orchestration | Wire `dags/data_pipeline.py` to functional `src/data/` modules | P1 | High | `COMPLETE` | TRK-05, TRK-06 | Airflow |
 | **TRK-10** | Orchestration | Wire `dags/training_pipeline.py` to functional `src/training/` | P1 | High | `PENDING` | TRK-07, TRK-08 | Airflow |
@@ -96,3 +96,4 @@
 | 21 Dec 2026 | Sprint 2 | Re-validated S2-01 in a GitHub Codespace (Airflow healthy, 3 DAGs, no import errors); stack and volumes removed | Copilot |
 | 21 Dec 2026 | Sprint 2 | Re-validated S2-02 in a GitHub Codespace: `tests/test_data.py` passed 5/5 and the DAGs import cleanly | Copilot |
 | 21 Dec 2026 | Sprint 2 | Completed S2-03: fixed the DAG `file_path`/`output_path` XCom key mismatch, then verified the end-to-end data DAG, reproducible outputs and clear invalid-input failure (TRK-14 complete) | Copilot |
+| 21 Dec 2026 | Sprint 3 | S3-01: replaced the training scaffold with a deterministic `ModelTrainer`; 7 unit tests pass (TRK-07 in progress) | Copilot |
