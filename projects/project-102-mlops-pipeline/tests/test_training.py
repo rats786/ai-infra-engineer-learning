@@ -5,9 +5,12 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import mlflow
+import mlflow.sklearn
 import pandas as pd
 
 from src.training.train import ModelTrainer, load_split
+from src.training.tracking import log_training_run
 
 
 def sample_split(rows: int = 60) -> pd.DataFrame:
@@ -87,6 +90,54 @@ class ModelTrainerTestCase(unittest.TestCase):
     def test_predict_requires_trained_model(self) -> None:
         with self.assertRaises(RuntimeError):
             ModelTrainer().predict(pd.DataFrame({"a": [1]}))
+
+
+class MlflowTrackingTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_directory = tempfile.TemporaryDirectory()
+        self.base_path = Path(self.temp_directory.name)
+        self.tracking_uri = (self.base_path / "mlruns").as_uri()
+        features, target = sample_split().drop(columns="target"), sample_split()["target"]
+        self.trainer = ModelTrainer({"model_type": "logistic_regression", "random_seed": 3})
+        self.trainer.train(features, target)
+        self.preprocessing_dir = self.base_path / "preprocessing"
+        self.preprocessing_dir.mkdir()
+        (self.preprocessing_dir / "feature_names.json").write_text("[]")
+
+    def tearDown(self) -> None:
+        self.temp_directory.cleanup()
+
+    def test_logs_params_metrics_and_artifacts(self) -> None:
+        result = log_training_run(
+            self.trainer,
+            {"validation_accuracy": 0.9},
+            preprocessing_dir=self.preprocessing_dir,
+            tracking_uri=self.tracking_uri,
+            experiment_name="unit-test",
+            tags={"stage": "test"},
+        )
+
+        client = mlflow.tracking.MlflowClient(self.tracking_uri)
+        run = client.get_run(result["run_id"])
+        self.assertEqual(run.data.params["model_type"], "logistic_regression")
+        self.assertEqual(run.data.params["random_seed"], "3")
+        self.assertEqual(run.data.metrics["validation_accuracy"], 0.9)
+        self.assertEqual(run.data.tags["stage"], "test")
+        artifacts = {item.path for item in client.list_artifacts(result["run_id"])}
+        self.assertIn("preprocessing", artifacts)
+        self.assertEqual(result["model_uri"], f"runs:/{result['run_id']}/model")
+
+        logged_model = mlflow.sklearn.load_model(result["model_uri"])
+        features = sample_split().drop(columns="target")
+        np.testing.assert_array_equal(
+            logged_model.predict(features), self.trainer.predict(features)
+        )
+
+    def test_requires_trained_model_and_metrics(self) -> None:
+        with self.assertRaises(RuntimeError):
+            log_training_run(ModelTrainer(), {"a": 1.0}, tracking_uri=self.tracking_uri)
+        with self.assertRaises(ValueError):
+            log_training_run(self.trainer, {}, tracking_uri=self.tracking_uri)
 
 
 if __name__ == "__main__":

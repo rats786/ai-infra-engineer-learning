@@ -97,3 +97,4 @@
 | 21 Dec 2026 | Sprint 2 | Re-validated S2-02 in a GitHub Codespace: `tests/test_data.py` passed 5/5 and the DAGs import cleanly | Copilot |
 | 21 Dec 2026 | Sprint 2 | Completed S2-03: fixed the DAG `file_path`/`output_path` XCom key mismatch, then verified the end-to-end data DAG, reproducible outputs and clear invalid-input failure (TRK-14 complete) | Copilot |
 | 21 Dec 2026 | Sprint 3 | S3-01: replaced the training scaffold with a deterministic `ModelTrainer`; 7 unit tests pass (TRK-07 in progress) | Copilot |
+| 22 Dec 2026 | Sprint 3 | S3-02 code and hermetic tests added; live MLflow server verification pending (client 3.1.4 vs server v2.10.0 mismatch noted) | Copilot |

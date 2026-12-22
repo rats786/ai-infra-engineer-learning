@@ -125,6 +125,7 @@ Be able to identify:
 - [x] **S3-01 / TRK-07:** Implement a deterministic scikit-learn trainer.
   - **Evidence (21 December 2026):** Replaced the `src/training/train.py` scaffold with a seeded `ModelTrainer` (logistic regression, random forest, gradient boosting) that trains from `train.csv` and saves and loads with joblib. The configured seed overrides any hyperparameter `random_state`. Seven `unittest` tests in `tests/test_training.py` passed in a one-off Airflow-image container, including determinism across all three model types. MLflow logging (S3-02) and evaluator tests (S3-03/S3-06) are still pending.
 - [ ] **S3-02 / TRK-07:** Log parameters, metrics, model artifacts, and preprocessing artifacts to MLflow.
+  - **Progress (22 December 2026):** Added `src/training/tracking.py` (`log_training_run`), which logs parameters, metrics, tags, the model, and preprocessing artifacts. Two hermetic tests against a temporary local MLflow store pass, so the unit suite is now 9/9. **Open before this can be checked off:** a live run against the compose MLflow server (Postgres + MinIO). The Airflow image has MLflow client 3.1.4 but the server is pinned to `v2.10.0`, the scheduler has no MinIO endpoint or credentials, and the server image may lack `psycopg2` and `boto3`.
 - [ ] **S3-03 / TRK-08:** Evaluate validation and test data without simulated metrics.
 - [ ] **S3-04 / TRK-08:** Implement the promotion threshold and registry registration rules.
 - [ ] **S3-05 / TRK-10:** Wire the training DAG to the implemented training/evaluation modules.
