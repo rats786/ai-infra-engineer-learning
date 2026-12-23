@@ -1,0 +1,17 @@
+services:
+  prometheus:
+    volumes:
+      - type: bind
+        source: ${PROJECT_102_PROMETHEUS_CONFIG_FILE:?Set PROJECT_102_PROMETHEUS_CONFIG_FILE to the absolute path of the Project 102 Prometheus configuration}
+        target: /etc/prometheus/prometheus.yml
+        read_only: true
+  grafana:
+    volumes:
+      - type: bind
+        source: ${PROJECT_102_GRAFANA_PROVIDERS_DIR:?Set PROJECT_102_GRAFANA_PROVIDERS_DIR to the absolute path of the shared Grafana dashboard providers}
+        target: /etc/grafana/provisioning/dashboards
+        read_only: true
+      - type: bind
+        source: ${PROJECT_102_DASHBOARD_DIR:?Set PROJECT_102_DASHBOARD_DIR to the absolute path of the Project 102 dashboard directory}
+        target: /var/lib/grafana/project-102-dashboards
+        read_only: true

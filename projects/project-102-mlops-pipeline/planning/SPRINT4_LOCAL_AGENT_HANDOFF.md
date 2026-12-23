@@ -1,5 +1,10 @@
 # Sprint 4 local-agent handoff
 
+> Historical handoff: Sprint 4 was subsequently verified end to end on
+> 23 December 2026. See [SPRINT_TRACKER.md](SPRINT_TRACKER.md) for current
+> status and evidence. The Prometheus configuration and Grafana dashboard are
+> now owned by Project 102; the observability repository has no changes.
+
 ## Goal and scope
 
 Finish Sprint 4 for Project 102 using the locally deployed Prometheus and

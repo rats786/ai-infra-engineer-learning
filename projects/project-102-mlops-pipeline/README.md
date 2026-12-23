@@ -147,7 +147,9 @@ The Sprint 4 model server exposes `GET /health`, `POST /predict`, and
 the preprocessing artifacts from that version's run. A missing model or
 artifact leaves the server unready (`/health` and `/predict` return 503);
 restart the model server after a qualifying model has been registered. Select
-a different model or alias with `MODEL_NAME` and `MODEL_ALIAS`.
+a different model or alias with `MODEL_NAME` and `MODEL_ALIAS`. Training and
+serving dependencies pin the same `dill` version so the serving image can load
+preprocessing artifacts serialized by Airflow.
 
 The data DAG publishes each split and its preprocessing artifacts together in
 a unique directory. The training DAG ignores older splits without those
@@ -167,18 +169,37 @@ docker compose -f docker-compose.yml -f compose.observability.yml up -d model-se
 ```
 
 The overlay joins only `model-server` to the external network. Project 102's
-old Prometheus and Grafana are behind the `legacy-monitoring` profile and must
-not be started alongside the shared stack on ports 9090 and 3000.
+standalone Prometheus and Grafana are behind the `legacy-monitoring` profile;
+they use the local model-server scrape config and provision the Prometheus
+datasource and model-server dashboard automatically. Do not start that profile
+alongside the shared stack, which already uses ports 9090 and 3000.
 
-The observability repository still needs this job in
-`prometheus/prometheus-dev.yaml` and a model-server dashboard, followed by its
-normal config validation and reload:
+Project 102 owns the Prometheus configuration at
+`monitoring/prometheus/prometheus.local.yml` and the Grafana dashboard at
+`monitoring/grafana/provisioning/dashboards/files/mlops-dashboard.json`.
+To use them with the shared stack without modifying its repository, use the
+Project 102 overlay alongside the observability stack's Compose file. From the
+Project 102 directory, set `OBSERVABILITY_COMPOSE_FILE` to that file's absolute
+path and provide the existing stack's `GRAFANA_ADMIN_PASSWORD` through the
+environment:
 
-```yaml
-  - job_name: project-102-model-server
-    static_configs:
-      - targets: ["model-server:8000"]
+```sh
+PROJECT_102_PROMETHEUS_CONFIG_FILE="$PWD/monitoring/prometheus/prometheus.local.yml" \
+  PROJECT_102_GRAFANA_PROVIDERS_DIR="$PWD/monitoring/grafana/shared-provisioning/dashboards" \
+  PROJECT_102_DASHBOARD_DIR="$PWD/monitoring/grafana/provisioning/dashboards/files" \
+  docker compose -p observability -f "$OBSERVABILITY_COMPOSE_FILE" \
+  -f compose.observability-monitoring.yml up -d --no-deps prometheus grafana
 ```
+
+Replace `observability` with the actual Compose project name if it differs.
+Prometheus and Grafana must be recreated for the new bind mounts to take
+effect. The Project 102 Prometheus configuration includes the shared stack's
+existing self-scrape job; compare it with the shared configuration and preserve
+any other jobs, rules, or settings before applying it. Likewise, the overlay
+supplies the shared Grafana dashboard providers, including its existing
+dashboard directory; keep these providers in sync if the shared stack adds
+dashboard providers. After applying, confirm
+`up{job="project-102-model-server"} == 1`.
 
 For example, send `POST /predict` JSON with `age`, `annual_income`,
 `account_tenure_months`, and `region`; the response contains `prediction`

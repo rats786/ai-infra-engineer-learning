@@ -17,7 +17,7 @@
 | **Sprint 1** | Environment & infrastructure | Postgres, Redis, MinIO, and its bucket initializer are verified healthy | `COMPLETE` |
 | **Sprint 2** | Airflow initialization & data pipeline | Airflow starts and real data flows through ingestion, validation, and preprocessing | `COMPLETE` |
 | **Sprint 3** | Training & experiment tracking | Scikit-learn model trains, evaluates, and logs to MLflow | `COMPLETE` |
-| **Sprint 4** | Local serving & observability | FastAPI serves predictions and Prometheus/Grafana observe it | `IN PROGRESS` |
+| **Sprint 4** | Local serving & observability | FastAPI serves predictions and Prometheus/Grafana observe it | `COMPLETE` |
 | **Sprint 5** | End-to-end & Kubernetes | Automated lifecycle passes locally and deploys declaratively to Kubernetes | `PLANNED` |
 
 ---
@@ -163,27 +163,33 @@ Explain:
 
 ### Plan
 
-- **23 December 2026:** Project-side serving code and shared-network overlay are
-  under implementation. Use the separate `rats786/observability` stack, not this
-  project's legacy monitoring services. Data (6/6) and training (16/16) tests pass;
-  the model-server image builds, and serving API tests pass (3/3) in that image.
-  Live shared-stack integration remains unverified because observability branch
-  publication was blocked by runtime authorization.
-- [ ] **S4-01 / TRK-11:** Implement FastAPI `/health`, `/predict`, and `/metrics` endpoints.
-- [ ] **S4-02 / TRK-11:** Load the selected MLflow model and matching preprocessing artifact.
-- [ ] **S4-03 / TRK-12:** Create `Dockerfile.model-server` and add the service to Docker Compose.
-- [ ] **S4-04 / TRK-13:** Add the model server as a static scrape target in the observability repository.
-- [ ] **S4-05 / TRK-16:** Add and run API tests for health, valid prediction, and invalid input.
-- [ ] **S4-06 / TRK-18:** Verify Prometheus receives request/latency metrics and Grafana displays them.
+- **Evidence (23 December 2026):** The data and training DAG tests completed
+  against local PostgreSQL, MinIO, and MLflow. The registered
+  `mlops-classifier@production` version 1 and its matching preprocessing
+  artifacts loaded in the dedicated serving image. `/health` returned ready,
+  a valid prediction returned 200, and invalid input returned 422. Serving
+  tests passed 3/3, data tests 6/6, and training tests 16/16.
+- The shared observability stack scraped `model-server:8000` successfully
+  (`up=1`); Prometheus contained prediction counts and latency samples.
+  Grafana's provisioned dashboard rendered scrape status, request-rate, and
+  latency panels. Prometheus and Grafana mount their Project 102 configuration
+  from this worktree; the observability repository has no changes.
+  The full local stack and Kubernetes remain Sprint 5 work.
+- [x] **S4-01 / TRK-11:** Implement FastAPI `/health`, `/predict`, and `/metrics` endpoints.
+- [x] **S4-02 / TRK-11:** Load the selected MLflow model and matching preprocessing artifact.
+- [x] **S4-03 / TRK-12:** Create `Dockerfile.model-server` and add the service to Docker Compose.
+- [x] **S4-04 / TRK-13:** Add the model server as a static scrape target in Project 102's Prometheus configuration.
+- [x] **S4-05 / TRK-16:** Add and run API tests for health, valid prediction, and invalid input.
+- [x] **S4-06 / TRK-18:** Verify Prometheus receives request/latency metrics and Grafana displays them.
 
 ### Acceptance Criteria
 
-- [ ] The model server uses serving-specific dependencies, not the Airflow image.
-- [ ] `/health` and `/predict` return documented responses.
-- [ ] Input schema errors return a clear `4xx` response.
-- [ ] Prometheus successfully scrapes `/metrics`.
-- [ ] Grafana displays model-server request and latency metrics.
-- [ ] Serving tests pass.
+- [x] The model server uses serving-specific dependencies, not the Airflow image.
+- [x] `/health` and `/predict` return documented responses.
+- [x] Input schema errors return a clear `4xx` response.
+- [x] Prometheus successfully scrapes `/metrics`.
+- [x] Grafana displays model-server request and latency metrics.
+- [x] Serving tests pass.
 
 ### Learning Checkpoint
 
