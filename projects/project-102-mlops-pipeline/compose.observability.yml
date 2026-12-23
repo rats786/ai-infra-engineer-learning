@@ -1,0 +1,9 @@
+services:
+  model-server:
+    networks:
+      - observability
+
+networks:
+  observability:
+    external: true
+    name: ${OBSERVABILITY_NETWORK:-observability_default}

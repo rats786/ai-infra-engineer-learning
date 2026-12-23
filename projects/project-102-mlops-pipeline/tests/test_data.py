@@ -4,6 +4,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import pandas as pd
 
@@ -115,6 +116,26 @@ class DataPipelineTestCase(unittest.TestCase):
                 self.base_path / "artifacts",
                 target_column="target",
             )
+
+    def test_dag_publishes_separate_matching_artifacts(self) -> None:
+        from dags.data_pipeline import preprocess_data
+
+        source = self.base_path / "source.csv"
+        sample_frame().to_csv(source, index=False)
+
+        class TaskInstance:
+            def xcom_pull(self, task_ids):
+                return {"output_path": str(source)}
+
+        with patch.dict("os.environ", {"PROCESSED_DATA_DIR": str(self.base_path / "processed")}):
+            first = preprocess_data(ti=TaskInstance(), ds="2026-12-23")
+            second = preprocess_data(ti=TaskInstance(), ds="2026-12-23")
+        self.assertNotEqual(first["train_path"], second["train_path"])
+        for result in (first, second):
+            split_dir = Path(result["train_path"]).parent
+            self.assertEqual(Path(result["pipeline_path"]).parent, split_dir / "preprocessing")
+            self.assertTrue(Path(result["pipeline_path"]).is_file())
+            self.assertTrue(Path(result["test_path"]).is_file())
 
 
 if __name__ == "__main__":

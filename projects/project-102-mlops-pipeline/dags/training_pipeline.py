@@ -26,7 +26,8 @@ DEFAULT_ARGS = {
 def find_latest_splits(processed_dir: str) -> dict[str, str]:
     """Return the newest dated directory that holds all three processed splits."""
     candidates = sorted(
-        (path for path in Path(processed_dir).glob("*") if path.is_dir()),
+        (path for path in Path(processed_dir).glob("*")
+         if path.is_dir() and not path.name.startswith(".")),
         reverse=True,
     )
     for directory in candidates:
@@ -35,10 +36,17 @@ def find_latest_splits(processed_dir: str) -> dict[str, str]:
             "validation_path": directory / "validation.csv",
             "test_path": directory / "test.csv",
         }
-        if all(path.is_file() for path in paths.values()):
+        artifacts = directory / "preprocessing"
+        required_artifacts = (
+            "preprocessing_pipeline.joblib", "feature_names.json",
+            "preprocessing_config.json",
+        )
+        if all(path.is_file() for path in paths.values()) and all(
+            (artifacts / name).is_file() for name in required_artifacts
+        ):
             return {key: str(value) for key, value in paths.items()}
     raise FileNotFoundError(
-        f"No processed train/validation/test splits found under {processed_dir}. "
+        f"No processed splits with matching preprocessing artifacts found under {processed_dir}. "
         "Run the data_pipeline DAG first."
     )
 
@@ -70,9 +78,7 @@ def train_and_evaluate(**context: object) -> dict[str, object]:
     run = log_training_run(
         trainer,
         evaluation["metrics"],
-        preprocessing_dir=os.path.join(
-            os.getenv("MODELS_DIR", "/opt/airflow/models"), "preprocessing"
-        ),
+        preprocessing_dir=Path(splits["train_path"]).parent / "preprocessing",
         run_name=f"training_{context['ds']}",
         tags={"data_split_dir": str(Path(splits["train_path"]).parent.name)},
         extra_params={"train_rows": training["train_rows"]},

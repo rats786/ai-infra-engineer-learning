@@ -3,12 +3,14 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import mlflow
 import mlflow.sklearn
 import pandas as pd
 
+from src.data.preprocessing import DataPreprocessor
 from src.training.train import ModelTrainer, load_split
 from src.training.tracking import log_training_run
 
@@ -101,8 +103,9 @@ class MlflowTrackingTestCase(unittest.TestCase):
         self.trainer = ModelTrainer({"model_type": "logistic_regression", "random_seed": 3})
         self.trainer.train(features, target)
         self.preprocessing_dir = self.base_path / "preprocessing"
-        self.preprocessing_dir.mkdir()
-        (self.preprocessing_dir / "feature_names.json").write_text("[]")
+        preprocessor = DataPreprocessor()
+        preprocessor.fit_transform(sample_split().drop(columns="target"))
+        preprocessor.save_artifacts(self.preprocessing_dir)
 
     def tearDown(self) -> None:
         self.temp_directory.cleanup()
@@ -138,6 +141,11 @@ class MlflowTrackingTestCase(unittest.TestCase):
             log_training_run(ModelTrainer(), {"a": 1.0}, tracking_uri=self.tracking_uri)
         with self.assertRaises(ValueError):
             log_training_run(self.trainer, {}, tracking_uri=self.tracking_uri)
+        with self.assertRaises(FileNotFoundError):
+            log_training_run(
+                self.trainer, {"a": 1.0},
+                preprocessing_dir=self.base_path / "missing", tracking_uri=self.tracking_uri,
+            )
 
 
 if __name__ == "__main__":
@@ -244,8 +252,25 @@ class TrainingDagHandoffTestCase(unittest.TestCase):
                 (base / day).mkdir()
                 for name in files:
                     (base / day / f"{name}.csv").write_text("a,target\n1,0\n")
+                if day == "2026-01-01":
+                    artifacts = base / day / "preprocessing"
+                    artifacts.mkdir()
+                    for name in ("preprocessing_pipeline.joblib", "feature_names.json",
+                                 "preprocessing_config.json"):
+                        (artifacts / name).write_text("fixture")
             self.assertTrue(
                 find_latest_splits(directory)["train_path"].endswith("2026-01-01/train.csv")
             )
             with self.assertRaises(FileNotFoundError):
                 find_latest_splits(str(base / "missing"))
+
+    def test_incomplete_preprocessing_is_not_selected(self) -> None:
+        from dags.training_pipeline import find_latest_splits
+
+        with tempfile.TemporaryDirectory() as directory:
+            split = Path(directory) / "2026-01-01"
+            split.mkdir()
+            for name in ("train", "validation", "test"):
+                (split / f"{name}.csv").touch()
+            with self.assertRaises(FileNotFoundError):
+                find_latest_splits(directory)

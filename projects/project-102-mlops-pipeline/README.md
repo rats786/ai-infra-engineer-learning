@@ -140,6 +140,54 @@ This project is currently a stub. Your task is to implement the complete MLOps p
 
 Compare model configurations with `scripts/run_experiments.py` (run inside the scheduler container).
 
+### Local model serving and shared observability
+
+The Sprint 4 model server exposes `GET /health`, `POST /predict`, and
+`GET /metrics`. It loads the MLflow `mlops-classifier@production` version and
+the preprocessing artifacts from that version's run. A missing model or
+artifact leaves the server unready (`/health` and `/predict` return 503);
+restart the model server after a qualifying model has been registered. Select
+a different model or alias with `MODEL_NAME` and `MODEL_ALIAS`.
+
+The data DAG publishes each split and its preprocessing artifacts together in
+a unique directory. The training DAG ignores older splits without those
+artifacts: rerun the data and training DAGs after upgrading, then restart the
+model server. Existing registry versions without matching artifacts cannot be
+served safely; register a new version.
+
+The intended Prometheus and Grafana are from the
+`rats786/observability` repository's `feat/observability-initial-setup`
+branch. That stack and Project 102 must run on the **same Docker daemon**.
+Its Compose network is normally `observability_default`; set
+`OBSERVABILITY_NETWORK` if its actual name differs. With that stack already
+running, include the optional overlay when starting Project 102:
+
+```sh
+docker compose -f docker-compose.yml -f compose.observability.yml up -d model-server
+```
+
+The overlay joins only `model-server` to the external network. Project 102's
+old Prometheus and Grafana are behind the `legacy-monitoring` profile and must
+not be started alongside the shared stack on ports 9090 and 3000.
+
+The observability repository still needs this job in
+`prometheus/prometheus-dev.yaml` and a model-server dashboard, followed by its
+normal config validation and reload:
+
+```yaml
+  - job_name: project-102-model-server
+    static_configs:
+      - targets: ["model-server:8000"]
+```
+
+For example, send `POST /predict` JSON with `age`, `annual_income`,
+`account_tenure_months`, and `region`; the response contains `prediction`
+and `model_version`. Invalid input returns 422. Prometheus receives
+`model_server_requests_total` and `model_server_request_duration_seconds`
+histogram metrics, labeled by bounded HTTP method and route; request counters
+also include status. `/metrics` scrapes are excluded from request metrics.
+These indicate serving health, not model accuracy or drift.
+
 ### 3. Model Registry Workflow
 
 ```python

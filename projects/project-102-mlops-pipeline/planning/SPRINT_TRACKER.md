@@ -17,7 +17,7 @@
 | **Sprint 1** | Environment & infrastructure | Postgres, Redis, MinIO, and its bucket initializer are verified healthy | `COMPLETE` |
 | **Sprint 2** | Airflow initialization & data pipeline | Airflow starts and real data flows through ingestion, validation, and preprocessing | `COMPLETE` |
 | **Sprint 3** | Training & experiment tracking | Scikit-learn model trains, evaluates, and logs to MLflow | `COMPLETE` |
-| **Sprint 4** | Local serving & observability | FastAPI serves predictions and Prometheus/Grafana observe it | `PLANNED` |
+| **Sprint 4** | Local serving & observability | FastAPI serves predictions and Prometheus/Grafana observe it | `IN PROGRESS` |
 | **Sprint 5** | End-to-end & Kubernetes | Automated lifecycle passes locally and deploys declaratively to Kubernetes | `PLANNED` |
 
 ---
@@ -163,11 +163,17 @@ Explain:
 
 ### Plan
 
+- **23 December 2026:** Project-side serving code and shared-network overlay are
+  under implementation. Use the separate `rats786/observability` stack, not this
+  project's legacy monitoring services. Data (6/6) and training (16/16) tests pass;
+  the model-server image builds, and serving API tests pass (3/3) in that image.
+  Live shared-stack integration remains unverified because observability branch
+  publication was blocked by runtime authorization.
 - [ ] **S4-01 / TRK-11:** Implement FastAPI `/health`, `/predict`, and `/metrics` endpoints.
 - [ ] **S4-02 / TRK-11:** Load the selected MLflow model and matching preprocessing artifact.
 - [ ] **S4-03 / TRK-12:** Create `Dockerfile.model-server` and add the service to Docker Compose.
-- [ ] **S4-04 / TRK-13:** Add the model server as a Prometheus static scrape target.
-- [ ] **S4-05 / TRK-16:** Add API tests for health, valid prediction, and invalid input.
+- [ ] **S4-04 / TRK-13:** Add the model server as a static scrape target in the observability repository.
+- [ ] **S4-05 / TRK-16:** Add and run API tests for health, valid prediction, and invalid input.
 - [ ] **S4-06 / TRK-18:** Verify Prometheus receives request/latency metrics and Grafana displays them.
 
 ### Acceptance Criteria

@@ -30,6 +30,18 @@ def log_training_run(
     if not metrics:
         raise ValueError("At least one metric is required to log a run.")
 
+    if preprocessing_dir is not None:
+        missing = [
+            name for name in (
+                "preprocessing_pipeline.joblib",
+                "feature_names.json",
+                "preprocessing_config.json",
+            )
+            if not (Path(preprocessing_dir) / name).is_file()
+        ]
+        if missing:
+            raise FileNotFoundError(f"Missing preprocessing artifacts: {missing}")
+
     mlflow.set_tracking_uri(
         tracking_uri or os.getenv("MLFLOW_TRACKING_URI", "http://mlflow:5000")
     )
@@ -49,7 +61,7 @@ def log_training_run(
             mlflow.set_tags(tags)
 
         mlflow.sklearn.log_model(trainer.model, artifact_path="model")
-        if preprocessing_dir and Path(preprocessing_dir).is_dir():
+        if preprocessing_dir is not None:
             mlflow.log_artifacts(str(preprocessing_dir), artifact_path="preprocessing")
 
         return {

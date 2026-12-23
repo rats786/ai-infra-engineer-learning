@@ -6,6 +6,7 @@ Run inside the Airflow scheduler container (stdin keeps `scripts/` unmounted-saf
 
 import os
 import sys
+from pathlib import Path
 
 sys.path.insert(0, "/opt/airflow")
 
@@ -34,7 +35,7 @@ for name, model_type, params in CONFIGS:
     run = log_training_run(
         trainer,
         evaluation["metrics"],
-        preprocessing_dir="/opt/airflow/models/preprocessing",
+        preprocessing_dir=Path(splits["train_path"]).parent / "preprocessing",
         experiment_name=experiment,
         run_name=name,
     )

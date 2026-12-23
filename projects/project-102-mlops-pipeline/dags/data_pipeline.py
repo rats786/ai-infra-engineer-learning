@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from uuid import uuid4
 
 import pandas as pd
 from airflow import DAG
@@ -74,16 +76,23 @@ def validate_data_quality(**context: object) -> dict[str, object]:
 
 def preprocess_data(**context: object) -> dict[str, object]:
     metadata = context["ti"].xcom_pull(task_ids="ingest_raw_data")
-    processed_dir = os.getenv("PROCESSED_DATA_DIR", "/opt/airflow/data/processed")
-    return split_and_preprocess(
+    processed_dir = Path(os.getenv("PROCESSED_DATA_DIR", "/opt/airflow/data/processed"))
+    processed_dir.mkdir(parents=True, exist_ok=True)
+    split_id = f"{datetime.now(timezone.utc):%Y%m%dT%H%M%S%f}_{uuid4().hex}"
+    staging = processed_dir / f".staging-{split_id}"
+    destination = processed_dir / split_id
+    result = split_and_preprocess(
         input_path=metadata["output_path"],
-        output_dir=os.path.join(processed_dir, context["ds"]),
-        artifacts_dir=os.path.join(
-            os.getenv("MODELS_DIR", "/opt/airflow/models"), "preprocessing"
-        ),
+        output_dir=staging,
+        artifacts_dir=staging / "preprocessing",
         target_column=os.getenv("TARGET_COLUMN", "target"),
         random_seed=int(os.getenv("RANDOM_SEED", "42")),
     )
+    staging.rename(destination)
+    for key in ("train_path", "validation_path", "test_path", "pipeline_path",
+                "feature_names_path", "config_path"):
+        result[key] = str(destination / Path(result[key]).relative_to(staging))
+    return result
 
 
 with DAG(

@@ -14,9 +14,9 @@
 | :--- | :--- |
 | **Total Tasks** | 18 |
 | **Completed** | 12 |
-| **In Progress** | 0 |
-| **Pending** | 6 |
-| **Current Project Phase** | Phase 2: Functional Pipeline Logic (Sprints 1-3 complete; Sprint 4 next) |
+| **In Progress** | 3 |
+| **Pending** | 3 |
+| **Current Project Phase** | Sprint 4: Local Serving & Observability in progress |
 | **Overall Completion** | 67% |
 
 ---
@@ -35,12 +35,12 @@
 | **TRK-08** | Core ML | Implement model evaluation & metrics export in `src/training/` | P1 | Medium | `COMPLETE` | TRK-07 | Pipeline |
 | **TRK-09** | Orchestration | Wire `dags/data_pipeline.py` to functional `src/data/` modules | P1 | High | `COMPLETE` | TRK-05, TRK-06 | Airflow |
 | **TRK-10** | Orchestration | Wire `dags/training_pipeline.py` to functional `src/training/` | P1 | High | `COMPLETE` | TRK-07, TRK-08 | Airflow |
-| **TRK-11** | Serving | Build FastAPI model serving app (`src/deployment/server.py`) | P0 | Blocker | `PENDING` | TRK-07 | Model Server |
-| **TRK-12** | Serving | Create `Dockerfile.model-server` and add service to compose | P0 | Blocker | `PENDING` | TRK-11 | Docker Compose |
-| **TRK-13** | Monitoring | Add `model-server:8000` static scrape target in `prometheus.yml` | P2 | Medium | `PENDING` | TRK-12 | Prometheus |
+| **TRK-11** | Serving | Build FastAPI model serving app (`src/deployment/server.py`) | P0 | Blocker | `IN PROGRESS` | TRK-07 | Model Server |
+| **TRK-12** | Serving | Create `Dockerfile.model-server` and add service to compose | P0 | Blocker | `IN PROGRESS` | TRK-11 | Docker Compose |
+| **TRK-13** | Monitoring | Add `model-server:8000` scrape target in observability repo | P2 | Medium | `PENDING` | TRK-12 | Prometheus |
 | **TRK-14** | Testing | Implement active test cases in `tests/test_data.py` | P2 | Medium | `COMPLETE` | TRK-05, TRK-06 | Pytest |
 | **TRK-15** | Testing | Implement active test cases in `tests/test_training.py` | P2 | Medium | `COMPLETE` | TRK-07, TRK-08 | Pytest |
-| **TRK-16** | Testing | Implement active test cases in `tests/test_deployment.py` | P2 | Medium | `PENDING` | TRK-11 | Pytest |
+| **TRK-16** | Testing | Implement and run model-serving tests | P2 | Medium | `IN PROGRESS` | TRK-11 | Pytest |
 | **TRK-17** | Verification | Run end-to-end Docker Compose launch and UI smoke tests | P0 | Blocker | `PENDING` | TRK-01 to TRK-13| Integration |
 | **TRK-18** | Verification | Run inference curl requests and confirm Prometheus/Grafana graphs | P1 | High | `PENDING` | TRK-17 | Monitoring |
 
@@ -69,12 +69,12 @@
 - [ ] **TRK-12**: Create `Dockerfile.model-server` and add `model-server` service into `docker-compose.yml`.
 
 ### Milestone 5: Observability & Scrape Wiring
-- [ ] **TRK-13**: Add static scrape target for `model-server:8000` in `monitoring/prometheus/prometheus.yml`.
+- [ ] **TRK-13**: Add static scrape target for `model-server:8000` in the observability repository.
 
 ### Milestone 6: Automated Test Suite
 - [x] **TRK-14**: Implement data pipeline unit tests in `tests/test_data.py`.
 - [x] **TRK-15**: Implement model training unit tests in `tests/test_training.py`.
-- [ ] **TRK-16**: Implement model serving API unit tests in `tests/test_deployment.py`.
+- [ ] **TRK-16**: Run model serving API tests in `tests/test_model_server.py`.
 - [ ] Run `pytest tests/ -v` and confirm 100% pass rate.
 
 ### Milestone 7: Local System Verification
@@ -101,3 +101,5 @@
 | 22 Dec 2026 | Sprint 3 | S3-02 verified live: aligned MLflow server and client at 3.1.4, added server image with Postgres and S3 drivers and artifact proxying; run logged to Postgres and MinIO | Copilot |
 | 22 Dec 2026 | Sprint 3 | Marked TRK-07 complete (trainer and MLflow logging verified live) and TRK-15 in progress (trainer and tracking tests pass; evaluator tests pending with TRK-08) | Copilot |
 | 22 Dec 2026 | Sprint 3 | Completed S3-03 to S3-07: real held-out evaluation (`evaluate.py`), alias-based registry promotion (`register.py`), rewritten training DAG, 15 passing training tests, live DAG run and 4-config MLflow comparison; TRK-08, TRK-10 and TRK-15 complete (12/18, 67%) | Copilot |
+| 23 Dec 2026 | Sprint 4 | Started project-side serving, preprocessing artifact isolation, and external observability network wiring. Runtime validation and observability-repo scrape/dashboard configuration remain pending. | Copilot |
+| 23 Dec 2026 | Sprint 4 | Dedicated serving image imports and its 3 API tests pass with a temporary test-only HTTP client. Shared Prometheus/Grafana integration remains pending. | Copilot |

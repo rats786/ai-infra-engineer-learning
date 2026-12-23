@@ -17,19 +17,12 @@ from sklearn.metrics import accuracy_score
 
 from src.training.train import ModelTrainer, load_split
 from src.training.tracking import log_training_run
-
-
-def latest_split_dir(processed_dir: Path) -> Path:
-    candidates = sorted(path.parent for path in processed_dir.glob("*/train.csv"))
-    if not candidates:
-        raise SystemExit(f"No processed splits found under {processed_dir}.")
-    return candidates[-1]
+from dags.training_pipeline import find_latest_splits
 
 
 def main() -> None:
     processed_dir = Path(os.getenv("PROCESSED_DATA_DIR", "/opt/airflow/data/processed"))
-    models_dir = Path(os.getenv("MODELS_DIR", "/opt/airflow/models"))
-    split_dir = latest_split_dir(processed_dir)
+    split_dir = Path(find_latest_splits(str(processed_dir))["train_path"]).parent
 
     trainer = ModelTrainer({"model_type": "logistic_regression", "random_seed": 42})
     trainer.train_from_path(split_dir / "train.csv")
@@ -39,7 +32,7 @@ def main() -> None:
     result = log_training_run(
         trainer,
         metrics,
-        preprocessing_dir=models_dir / "preprocessing",
+        preprocessing_dir=split_dir / "preprocessing",
         run_name="verify-mlflow",
         tags={"purpose": "verification"},
     )

@@ -231,8 +231,33 @@ services:
     networks:
       - mlops-network
 
-  # ==================== Prometheus (Monitoring) ====================
+  # ==================== Model server ====================
+  model-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.model-server
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MODEL_NAME: ${MODEL_NAME:-mlops-classifier}
+      MODEL_ALIAS: ${MODEL_ALIAS:-production}
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+    networks:
+      - mlops-network
+
+  # ==================== Legacy standalone monitoring ====================
   prometheus:
+    profiles: ["legacy-monitoring"]
     image: prom/prometheus:latest
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
@@ -248,6 +273,7 @@ services:
 
   # ==================== Grafana (Visualization) ====================
   grafana:
+    profiles: ["legacy-monitoring"]
     image: grafana/grafana:latest
     depends_on:
       - prometheus
