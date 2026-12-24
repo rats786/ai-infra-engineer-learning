@@ -2,8 +2,8 @@
 
 > Historical handoff: Sprint 4 was subsequently verified end to end on
 > 23 December 2026. See [SPRINT_TRACKER.md](SPRINT_TRACKER.md) for current
-> status and evidence. The Prometheus configuration and Grafana dashboard are
-> now owned by Project 102; the observability repository has no changes.
+> status and evidence. Project 102 owns its scrape target and dashboard; the
+> shared stack provides generic discovery.
 
 ## Goal and scope
 

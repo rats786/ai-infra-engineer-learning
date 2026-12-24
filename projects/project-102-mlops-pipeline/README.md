@@ -157,49 +157,52 @@ artifacts: rerun the data and training DAGs after upgrading, then restart the
 model server. Existing registry versions without matching artifacts cannot be
 served safely; register a new version.
 
-The intended Prometheus and Grafana are from the
-`rats786/observability` repository's `feat/observability-initial-setup`
-branch. That stack and Project 102 must run on the **same Docker daemon**.
-Its Compose network is normally `observability_default`; set
-`OBSERVABILITY_NETWORK` if its actual name differs. With that stack already
-running, include the optional overlay when starting Project 102:
+Use an existing Prometheus and Grafana stack configured for shared file
+discovery. Its operator must first provide an independently managed
+registration directory with `targets/` and `dashboards/` subdirectories,
+mounted into Prometheus and Grafana respectively. Prometheus discovers JSON
+target groups from `targets/`, using each group's `labels.job` as its job
+label; Grafana provisions JSON dashboards from `dashboards/`, using a
+Prometheus datasource with UID `prometheus`. Only trusted applications should
+be able to write to this directory. The shared stack and Project 102 must run
+on the **same Docker daemon**.
+
+With shared discovery already configured, set `OBSERVABILITY_REGISTRATION_DIR`
+to the directory supplied by the stack operator. Its default is
+`$HOME/.local/share/observability/registrations`. From the Project 102
+directory, publish this project's files and start the application:
 
 ```sh
-docker compose -f docker-compose.yml -f compose.observability.yml up -d model-server
+export OBSERVABILITY_REGISTRATION_DIR="${OBSERVABILITY_REGISTRATION_DIR:-$HOME/.local/share/observability/registrations}"
+cp monitoring/prometheus/project-102-targets.json \
+  "$OBSERVABILITY_REGISTRATION_DIR/targets/.project-102-model-server.json.tmp" &&
+mv "$OBSERVABILITY_REGISTRATION_DIR/targets/.project-102-model-server.json.tmp" \
+  "$OBSERVABILITY_REGISTRATION_DIR/targets/project-102-model-server.json" &&
+cp monitoring/grafana/provisioning/dashboards/files/mlops-dashboard.json \
+  "$OBSERVABILITY_REGISTRATION_DIR/dashboards/.project-102-model-server.json.tmp" &&
+mv "$OBSERVABILITY_REGISTRATION_DIR/dashboards/.project-102-model-server.json.tmp" \
+  "$OBSERVABILITY_REGISTRATION_DIR/dashboards/project-102-model-server.json" &&
+docker compose -f docker-compose.yml -f compose.observability.yml \
+  up -d model-server airflow-webserver airflow-scheduler
 ```
 
-The overlay joins only `model-server` to the external network. Project 102's
-standalone Prometheus and Grafana are behind the `legacy-monitoring` profile;
-they use the local model-server scrape config and provision the Prometheus
-datasource and model-server dashboard automatically. Do not start that profile
-alongside the shared stack, which already uses ports 9090 and 3000.
+The target uses `model-server:8000`, which must resolve from Prometheus. The
+overlay joins `model-server` to an external Docker network named
+`observability_default` by default; set `OBSERVABILITY_NETWORK` to the
+shared stack's actual network name if different. Registration files survive
+`docker compose down`; remove only this project's two published files if its
+monitoring registration should be removed. Changes to the checked-in
+dashboard or target must be copied again to publish them.
 
-Project 102 owns the Prometheus configuration at
-`monitoring/prometheus/prometheus.local.yml` and the Grafana dashboard at
-`monitoring/grafana/provisioning/dashboards/files/mlops-dashboard.json`.
-To use them with the shared stack without modifying its repository, use the
-Project 102 overlay alongside the observability stack's Compose file. From the
-Project 102 directory, set `OBSERVABILITY_COMPOSE_FILE` to that file's absolute
-path and provide the existing stack's `GRAFANA_ADMIN_PASSWORD` through the
-environment:
+Confirm `up{job="project-102-model-server"} == 1` and open the
+`Project 102 Model Server` dashboard in Grafana. The Project 102 Compose
+command does not recreate or reconfigure shared monitoring services.
 
-```sh
-PROJECT_102_PROMETHEUS_CONFIG_FILE="$PWD/monitoring/prometheus/prometheus.local.yml" \
-  PROJECT_102_GRAFANA_PROVIDERS_DIR="$PWD/monitoring/grafana/shared-provisioning/dashboards" \
-  PROJECT_102_DASHBOARD_DIR="$PWD/monitoring/grafana/provisioning/dashboards/files" \
-  docker compose -p observability -f "$OBSERVABILITY_COMPOSE_FILE" \
-  -f compose.observability-monitoring.yml up -d --no-deps prometheus grafana
-```
-
-Replace `observability` with the actual Compose project name if it differs.
-Prometheus and Grafana must be recreated for the new bind mounts to take
-effect. The Project 102 Prometheus configuration includes the shared stack's
-existing self-scrape job; compare it with the shared configuration and preserve
-any other jobs, rules, or settings before applying it. Likewise, the overlay
-supplies the shared Grafana dashboard providers, including its existing
-dashboard directory; keep these providers in sync if the shared stack adds
-dashboard providers. After applying, confirm
-`up{job="project-102-model-server"} == 1`.
+Project 102's standalone Prometheus and Grafana are behind the optional
+`legacy-monitoring` profile. They use
+`monitoring/prometheus/prometheus.local.yml` and provision the dashboard
+automatically. Do not start that profile alongside shared monitoring on the
+same host ports.
 
 For example, send `POST /predict` JSON with `age`, `annual_income`,
 `account_tenure_months`, and `region`; the response contains `prediction`

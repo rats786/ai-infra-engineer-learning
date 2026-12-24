@@ -172,9 +172,10 @@ Explain:
 - The shared observability stack scraped `model-server:8000` successfully
   (`up=1`); Prometheus contained prediction counts and latency samples.
   Grafana's provisioned dashboard rendered scrape status, request-rate, and
-  latency panels. Prometheus and Grafana mount their Project 102 configuration
-  from this worktree; the observability repository has no changes.
-  The full local stack and Kubernetes remain Sprint 5 work.
+  latency panels. At the time, the shared services mounted Project 102
+  configuration from this worktree. The shared-discovery replacement has not
+  yet been validated end to end. The full local stack and Kubernetes remain
+  Sprint 5 work.
 - [x] **S4-01 / TRK-11:** Implement FastAPI `/health`, `/predict`, and `/metrics` endpoints.
 - [x] **S4-02 / TRK-11:** Load the selected MLflow model and matching preprocessing artifact.
 - [x] **S4-03 / TRK-12:** Create `Dockerfile.model-server` and add the service to Docker Compose.

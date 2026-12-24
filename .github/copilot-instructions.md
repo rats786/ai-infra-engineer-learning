@@ -16,3 +16,11 @@
 - Do not use imperative commands or cluster/UI edits to create, modify, scale, or delete deployed resources or configuration (including Secrets). If a change is needed, update the declarative configuration first.
 - Do not make manual changes to a cluster or its configuration unless the user explicitly approves them beforehand.
 - Keep secret values out of source control. Manage Secrets only through an explicitly approved, secure declarative workflow; do not create ad hoc cluster-only credentials.
+
+## Shared Prometheus and Grafana (shared discovery)
+
+- Project 102 integrates with the already-running shared Prometheus and Grafana through registration files, not by changing the observability repo or replacing its configuration. Do not add Project 102 specific scrape jobs, dashboards, or mounts to the observability repo, and do not mount Project 102 files into the shared containers.
+- Publish `monitoring/prometheus/project-102-targets.json` to `$OBSERVABILITY_REGISTRATION_DIR/targets/` and `monitoring/grafana/provisioning/dashboards/files/mlops-dashboard.json` to `$OBSERVABILITY_REGISTRATION_DIR/dashboards/`. The default directory is `$HOME/.local/share/observability/registrations`. Write atomically (copy to a temp file, then `mv`).
+- Each target group needs a unique `labels.job`, and each dashboard needs a globally unique UID and the Prometheus datasource UID `prometheus`.
+- The model-server joins the shared `observability_default` network through `compose.observability.yml`.
+- Copying files into the registration directory and recreating shared containers are runtime actions that need explicit approval. Anyone who can write the registration directory can register targets and dashboards, so keep it limited to trusted publishers.
